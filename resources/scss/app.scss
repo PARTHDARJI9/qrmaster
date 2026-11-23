@@ -1,0 +1,56 @@
+// LinkScope Analytics Base Styling
+// Design: Premium light theme, soft background, royal blue accent, Inter font, 12-16px radii
+
+$primary: #1e40af;
+$secondary: #64748b;
+$success: #10b981;
+$info: #0ea5e9;
+$warning: #f59e0b;
+$danger: #ef4444;
+$light: #f8fafc;
+$dark: #0f172a;
+
+$body-bg: #f8fafc;
+$body-color: #1e293b;
+$card-border-radius: 0.75rem;
+$card-border-color: #e2e8f0;
+$btn-border-radius: 0.5rem;
+$input-border-radius: 0.5rem;
+
+@import 'bootstrap/scss/bootstrap';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+    --ls-primary: #1e40af;
+    --ls-primary-hover: #1d4ed8;
+    --ls-accent-purple: #7c3aed;
+    --ls-accent-gold: #d97706;
+    --ls-bg: #f8fafc;
+    --ls-card-bg: #ffffff;
+    --ls-border-color: #e2e8f0;
+    --ls-text-main: #0f172a;
+    --ls-text-muted: #64748b;
+    --ls-radius: 12px;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ls-bg);
+    color: var(--ls-text-main);
+    min-height: 100vh;
+}
+
+.card {
+    border-radius: var(--ls-radius);
+    border: 1px solid var(--ls-border-color);
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+}
+
+.btn-primary {
+    background-color: var(--ls-primary);
+    border-color: var(--ls-primary);
+    &:hover, &:focus {
+        background-color: var(--ls-primary-hover);
+        border-color: var(--ls-primary-hover);
+    }
+}

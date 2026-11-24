@@ -23,6 +23,17 @@
                     <i class="bi bi-heart-pulse text-success"></i>
                     <span>Health Status</span>
                 </a>
+                @auth
+                    <a href="{{ route('dashboard') }}" class="btn btn-sm btn-primary d-flex align-items-center gap-1">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}" class="btn btn-sm btn-primary d-flex align-items-center gap-1">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>Sign In</span>
+                    </a>
+                @endauth
             </div>
         </div>
     </nav>

@@ -12,7 +12,8 @@ class ClickTrackingService
 {
     public function __construct(
         protected VisitorService $visitorService,
-        protected DeviceDetectionService $deviceService
+        protected DeviceDetectionService $deviceService,
+        protected GeoIPService $geoIpService
     ) {
     }
 
@@ -42,17 +43,20 @@ class ClickTrackingService
         // 4. UTM campaign parameters
         $utmData = $this->extractUtmParameters($request);
 
-        // 5. Atomic persistence: record Click, UTM parameters, and increment total_clicks
-        $click = DB::transaction(function () use ($link, $visitorHash, $ipHash, $deviceInfo, $referrerData, $utmData) {
+        // 5. Local approximate geographical lookup (safe fallback if database absent)
+        $geoData = $this->geoIpService->lookup($request->ip());
+
+        // 6. Atomic persistence: record Click, UTM parameters, and increment total_clicks
+        $click = DB::transaction(function () use ($link, $visitorHash, $ipHash, $deviceInfo, $referrerData, $utmData, $geoData) {
             /** @var Click $click */
             $click = Click::create([
                 'link_id' => $link->id,
                 'visitor_hash' => $visitorHash,
                 'ip_hash' => $ipHash,
-                'country_code' => null,
-                'country_name' => null,
-                'region' => null,
-                'city' => null,
+                'country_code' => $geoData['country_code'],
+                'country_name' => $geoData['country_name'],
+                'region' => $geoData['region'],
+                'city' => $geoData['city'],
                 'device_type' => $deviceInfo['device_type'],
                 'browser' => $deviceInfo['browser'],
                 'browser_version' => $deviceInfo['browser_version'],

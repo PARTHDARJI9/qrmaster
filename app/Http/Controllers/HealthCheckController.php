@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GeoIPService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
+use Illuminate\View\View;
 use Throwable;
 
 class HealthCheckController extends Controller
@@ -12,15 +15,16 @@ class HealthCheckController extends Controller
     /**
      * Handle the health check request.
      */
-    public function __invoke(): JsonResponse
+    public function __invoke(Request $request, GeoIPService $geoIpService): JsonResponse|Response|View
     {
+        $startTime = microtime(true);
         $dbStatus = 'connected';
         $dbError = null;
         $httpStatus = 200;
 
         try {
             DB::connection()->getPdo();
-            // Test simple query
+            // Test simple query execution
             DB::select('SELECT 1');
         } catch (Throwable $e) {
             $dbStatus = 'disconnected';
@@ -37,6 +41,9 @@ class HealthCheckController extends Controller
                 @unlink($testFile);
             }
         }
+
+        $geoIpConfigured = $geoIpService->isConfigured();
+        $responseTimeMs = round((microtime(true) - $startTime) * 1000, 2);
 
         $data = [
             'status' => ($httpStatus === 200 && $storageWritable) ? 'ok' : 'degraded',
@@ -55,6 +62,21 @@ class HealthCheckController extends Controller
             'timestamp' => now()->toIso8601String(),
         ];
 
-        return response()->json($data, $httpStatus);
+        // Return JSON if client explicitly requests JSON (via Accept header, Ajax, or ?format=json query param)
+        if ($request->expectsJson() || $request->query('format') === 'json') {
+            return response()->json($data, $httpStatus);
+        }
+
+        // Return rich HTML diagnostics dashboard for browsers
+        return response()->view('health.index', [
+            'data' => $data,
+            'isHealthy' => $data['status'] === 'ok',
+            'responseTimeMs' => $responseTimeMs,
+            'geoIpConfigured' => $geoIpConfigured,
+            'phpVersion' => PHP_VERSION,
+            'laravelVersion' => \Illuminate\Foundation\Application::VERSION,
+            'serverSoftware' => $_SERVER['SERVER_SOFTWARE'] ?? 'PHP CLI / Built-in',
+            'serverTime' => now()->format('Y-m-d H:i:s T'),
+        ], $httpStatus);
     }
 }

@@ -7,9 +7,9 @@ use Tests\TestCase;
 class HealthCheckTest extends TestCase
 {
     /**
-     * Test health check endpoint returns 200 and healthy JSON payload.
+     * Test health check endpoint returns 200 and healthy JSON payload when requested as JSON.
      */
-    public function test_health_check_endpoint_returns_ok(): void
+    public function test_health_check_endpoint_returns_ok_json(): void
     {
         $response = $this->getJson('/health');
 
@@ -39,6 +39,37 @@ class HealthCheckTest extends TestCase
                     'writable' => true,
                 ],
             ]);
+    }
+
+    /**
+     * Test health check endpoint returns JSON when format=json query parameter is supplied.
+     */
+    public function test_health_check_endpoint_returns_json_with_format_param(): void
+    {
+        $response = $this->get('/health?format=json');
+
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Type', 'application/json');
+        $response->assertJson([
+            'status' => 'ok',
+            'app' => 'LinkScope Analytics',
+        ]);
+    }
+
+    /**
+     * Test health check endpoint returns HTML diagnostics view when accessed via browser.
+     */
+    public function test_health_check_endpoint_returns_html_view_for_browser(): void
+    {
+        $response = $this->get('/health');
+
+        $response->assertStatus(200);
+        $response->assertSee('System Health');
+        $response->assertSee('All Systems Operational');
+        $response->assertSee('Database');
+        $response->assertSee('Storage Subsystem');
+        $response->assertSee('GeoLite2 Engine');
+        $response->assertSee('System Diagnostics');
     }
 
     /**

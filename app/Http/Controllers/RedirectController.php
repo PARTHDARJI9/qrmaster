@@ -3,16 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Link;
+use App\Services\ClickTrackingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RedirectController extends Controller
 {
+    public function __construct(
+        protected ClickTrackingService $trackingService
+    ) {
+    }
+
     /**
      * Resolve the short slug and execute safe HTTP 302 redirect.
      */
@@ -51,8 +56,8 @@ class RedirectController extends Controller
             }
         }
 
-        // 5. Perform safe redirect
-        return $this->performSafeRedirect($link);
+        // 5. Track click and perform safe redirect
+        return $this->performSafeRedirect($link, $request);
     }
 
     /**
@@ -76,7 +81,7 @@ class RedirectController extends Controller
         }
 
         if (! $link->isPasswordProtected()) {
-            return $this->performSafeRedirect($link);
+            return $this->performSafeRedirect($link, $request);
         }
 
         // Rate limit password guessing attempts
@@ -102,13 +107,13 @@ class RedirectController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->put('link_verified_' . $link->id, true);
 
-        return $this->performSafeRedirect($link);
+        return $this->performSafeRedirect($link, $request);
     }
 
     /**
-     * Perform safe HTTP 302 redirect strictly to stored destination.
+     * Perform click tracking and safe HTTP 302 redirect strictly to stored destination.
      */
-    protected function performSafeRedirect(Link $link): RedirectResponse
+    protected function performSafeRedirect(Link $link, Request $request): RedirectResponse
     {
         $destination = $link->original_url;
 
@@ -120,8 +125,15 @@ class RedirectController extends Controller
             abort(400, 'Invalid destination protocol scheme.');
         }
 
-        $statusCode = (int) config('linkscope.default_redirect_status', 302);
+        // Track the click event
+        $trackingResult = $this->trackingService->trackClick($link, $request);
 
-        return redirect()->away($destination, $statusCode);
+        $statusCode = (int) config('linkscope.default_redirect_status', 302);
+        $response = redirect()->away($destination, $statusCode);
+
+        // Attach first-party visitor cookie
+        $this->trackingService->attachVisitorCookie($response, $trackingResult['visitor_id']);
+
+        return $response;
     }
 }

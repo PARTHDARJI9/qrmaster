@@ -13,8 +13,10 @@ use Illuminate\View\View;
 
 class LinkController extends Controller
 {
-    public function __construct(protected LinkService $linkService)
-    {
+    public function __construct(
+        protected LinkService $linkService,
+        protected \App\Services\AnalyticsService $analyticsService
+    ) {
     }
 
     /**
@@ -56,7 +58,27 @@ class LinkController extends Controller
     {
         $link->load(['tags', 'user'])->loadCount('clicks');
 
-        return view('links.show', compact('link'));
+        $summary = $this->analyticsService->getSummary([
+            'link_id' => $link->id,
+            'period' => '30d',
+        ]);
+
+        $timeseries = $this->analyticsService->getTimeSeries([
+            'link_id' => $link->id,
+            'period' => '30d',
+        ]);
+
+        $devices = $this->analyticsService->getDeviceBreakdown([
+            'link_id' => $link->id,
+            'period' => '30d',
+        ]);
+
+        $recentClicks = $this->analyticsService->getRecentClicks([
+            'link_id' => $link->id,
+            'include_bots' => true,
+        ], 10);
+
+        return view('links.show', compact('link', 'summary', 'timeseries', 'devices', 'recentClicks'));
     }
 
     /**

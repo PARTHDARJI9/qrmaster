@@ -27,6 +27,10 @@
         <p class="text-secondary small mb-0">Created on {{ $link->created_at->format('F d, Y \a\t H:i T') }}</p>
     </div>
     <div class="d-flex align-items-center gap-2">
+        <a href="{{ route('analytics.index', ['link_id' => $link->id]) }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-graph-up"></i>
+            <span>Deep Insights</span>
+        </a>
         <a href="{{ route('links.edit', $link) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
             <i class="bi bi-pencil"></i>
             <span>Edit</span>
@@ -150,28 +154,32 @@
         </x-card>
     </div>
 
-    <!-- Right Column: Quick Metrics & QR Placeholder -->
+    <!-- Right Column: Quick Metrics & Traffic Summary -->
     <div class="col-lg-4">
         <!-- Performance Metric Summary -->
-        <x-card title="Traffic Summary" subtitle="Click event counter">
+        <x-card title="Traffic Summary (30d)" subtitle="Click event counter &amp; visitors">
             <div class="text-center py-2">
                 <div class="display-5 fw-bold text-primary mb-1">{{ number_format($link->total_clicks) }}</div>
-                <div class="text-muted small">Total Recorded Redirects</div>
+                <div class="text-muted small">All-Time Recorded Redirects</div>
             </div>
 
             <hr class="my-3 text-muted">
 
             <div class="d-flex align-items-center justify-content-between small text-secondary">
                 <span>Unique Visitors (Est.):</span>
-                <span class="fw-bold text-dark">&mdash;</span>
+                <span class="fw-bold text-dark">{{ number_format($summary['unique_visitors']) }}</span>
             </div>
             <div class="d-flex align-items-center justify-content-between small text-secondary mt-2">
                 <span>Human Traffic:</span>
-                <span class="fw-bold text-success">&mdash;</span>
+                <span class="fw-bold text-success">{{ number_format($summary['human_clicks']) }}</span>
             </div>
             <div class="d-flex align-items-center justify-content-between small text-secondary mt-2">
                 <span>Bot Traffic:</span>
-                <span class="fw-bold text-warning">&mdash;</span>
+                <span class="fw-bold text-warning">{{ number_format($summary['bot_clicks']) }}</span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small text-secondary mt-2">
+                <span>Top Country:</span>
+                <span class="fw-semibold text-dark">{{ $summary['top_country']['code'] ?? 'N/A' }}</span>
             </div>
         </x-card>
 
@@ -186,6 +194,86 @@
         </x-card>
     </div>
 </div>
+
+<!-- 30-Day Link Traffic Trend Chart -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+        <div>
+            <h5 class="card-title fw-bold mb-0 text-dark">Traffic Trend (Last 30 Days)</h5>
+            <small class="text-muted">Daily human interactions vs bot crawler events for this short link</small>
+        </div>
+        <span class="badge bg-light text-secondary border font-monospace">30 Days</span>
+    </div>
+    <div class="card-body p-4">
+        @if ($summary['total_clicks'] > 0)
+            <div style="height: 280px; position: relative;">
+                <canvas id="linkTrendChart"></canvas>
+            </div>
+        @else
+            <x-empty-state
+                icon="bi-graph-up"
+                title="No Traffic Recorded Yet"
+                description="Once visitors follow this link, a daily traffic graph will appear here."
+            />
+        @endif
+    </div>
+</div>
+
+<!-- Recent Clicks Table for this Link -->
+<x-card title="Recent Click Logs" subtitle="Latest clicks recorded for this link">
+    @if ($recentClicks->count() > 0)
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Time</th>
+                        <th>Visitor Hash</th>
+                        <th>Device &amp; OS</th>
+                        <th>Browser</th>
+                        <th>Location</th>
+                        <th>Classification</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($recentClicks as $click)
+                        <tr>
+                            <td class="text-nowrap text-muted font-monospace fs-8">
+                                {{ $click->clicked_at ? $click->clicked_at->diffForHumans() : 'Just now' }}
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border font-monospace fs-8">
+                                    {{ substr($click->visitor_hash ?? 'none', 0, 8) }}...
+                                </span>
+                            </td>
+                            <td>
+                                <span class="text-dark">{{ ucfirst($click->device_type ?? 'desktop') }}</span>
+                                <small class="text-muted">({{ $click->operating_system ?? 'Unknown' }})</small>
+                            </td>
+                            <td>{{ $click->browser ?? 'Unknown' }}</td>
+                            <td>
+                                @if ($click->country_code)
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ $click->country_code }}</span>
+                                    <span class="text-muted">{{ $click->country_name }}</span>
+                                @else
+                                    <span class="text-muted">&mdash;</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($click->is_bot)
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Bot</span>
+                                @else
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Human</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <x-empty-state icon="bi-activity" title="No Click Logs" description="Clicks will be recorded here when visitors access this URL." />
+    @endif
+</x-card>
 
 <!-- Delete Confirmation Modal -->
 <x-modal id="deleteModal" title="Delete Short Link">
@@ -212,6 +300,7 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    // Copy button
     document.querySelectorAll('.copy-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const textToCopy = btn.getAttribute('data-copy-target');
@@ -228,6 +317,61 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // Chart.js Link Trend
+    const linkChartEl = document.getElementById('linkTrendChart');
+    if (linkChartEl && window.Chart) {
+        new Chart(linkChartEl.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: @json($timeseries['labels']),
+                datasets: [
+                    {
+                        label: 'Human Visitors',
+                        data: @json($timeseries['human']),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2.5,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563eb',
+                    },
+                    {
+                        label: 'Bot Crawlers',
+                        data: @json($timeseries['bots']),
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'transparent',
+                        borderDash: [5, 5],
+                        borderWidth: 1.5,
+                        pointRadius: 2,
+                        tension: 0.35,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        align: 'end',
+                        labels: { boxWidth: 12, font: { size: 12 } }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    }
 });
 </script>
 @endpush

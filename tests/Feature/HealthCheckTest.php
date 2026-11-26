@@ -30,7 +30,7 @@ class HealthCheckTest extends TestCase
             ])
             ->assertJson([
                 'status' => 'ok',
-                'app' => 'LinkScope Analytics',
+                'app' => config('app.name', 'QRMASTER'),
                 'version' => '1.0.0',
                 'database' => [
                     'status' => 'connected',
@@ -52,7 +52,7 @@ class HealthCheckTest extends TestCase
         $response->assertHeader('Content-Type', 'application/json');
         $response->assertJson([
             'status' => 'ok',
-            'app' => 'LinkScope Analytics',
+            'app' => config('app.name', 'QRMASTER'),
         ]);
     }
 

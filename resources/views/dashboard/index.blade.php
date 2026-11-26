@@ -20,6 +20,11 @@
             <a href="{{ route('dashboard', ['period' => 'all']) }}" class="btn btn-sm {{ $period === 'all' ? 'btn-primary' : 'btn-light border-0' }}">All Time</a>
         </div>
 
+        <a href="{{ route('qr.index') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5 bg-white">
+            <i class="bi bi-qr-code"></i>
+            <span>QR Studio</span>
+        </a>
+
         <a href="{{ route('links.create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm">
             <i class="bi bi-plus-lg"></i>
             <span>New Link</span>

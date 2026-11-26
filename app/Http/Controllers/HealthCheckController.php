@@ -47,7 +47,7 @@ class HealthCheckController extends Controller
 
         $data = [
             'status' => ($httpStatus === 200 && $storageWritable) ? 'ok' : 'degraded',
-            'app' => config('app.name', 'LinkScope Analytics'),
+            'app' => config('app.name', 'QRMASTER'),
             'version' => '1.0.0',
             'environment' => config('app.env'),
             'database' => [

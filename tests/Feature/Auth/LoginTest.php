@@ -19,9 +19,8 @@ class LoginTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertStatus(200);
-        $response->assertSee('LinkScope');
+        $response->assertSee(config('app.name', 'QRMASTER'));
         $response->assertSee('Sign In');
-        $response->assertSee('Administrator Access');
     }
 
     /**

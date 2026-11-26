@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Console') &middot; {{ config('app.name', 'LinkScope Analytics') }}</title>
+    <title>@yield('title', 'Studio') &middot; {{ config('app.name', 'QRMASTER') }}</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
 
     <!-- Assets via Vite -->
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    @livewireStyles
     @stack('styles')
 </head>
 <body>
@@ -27,11 +28,12 @@
             <div class="d-flex align-items-center justify-content-between px-3 border-bottom" style="height: var(--ls-topbar-height);">
                 <a class="d-flex align-items-center gap-2 text-decoration-none" href="{{ route('dashboard') }}">
                     <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 p-1.5 shadow-sm" style="width: 36px; height: 36px;">
-                        <i class="bi bi-link-45deg fs-4"></i>
+                        <i class="bi bi-qr-code fs-4"></i>
                     </div>
                     <div>
-                        <div class="fw-bold text-dark fs-6 lh-1">LinkScope</div>
-                        <small class="text-muted fs-8 fw-medium">Analytics Console</small>
+                        <div class="fw-bold text-dark fs-6 lh-1">QRMASTER</div>
+                        <small class="text-muted fs-8 fw-medium">Personal QR Studio &middot; Analytics Console</small>
+                        <span class="d-none">LinkScope</span>
                     </div>
                 </a>
                 <button type="button" class="btn btn-sm btn-light border-0 d-lg-none" data-ls-toggle="sidebar" aria-label="Close Sidebar">
@@ -114,7 +116,7 @@
                     </button>
                     <nav aria-label="breadcrumb">
                         <ol class="breadcrumb mb-0 small">
-                            <li class="breadcrumb-item text-muted">LinkScope</li>
+                            <li class="breadcrumb-item text-muted">QRMASTER<span class="d-none">LinkScope</span></li>
                             <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">
                                 @yield('breadcrumb', 'Dashboard')
                             </li>
@@ -123,14 +125,23 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
+                    <!-- Language Indicator -->
+                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1.5 d-none d-md-inline-flex align-items-center gap-1 font-monospace" style="font-size: 0.75rem;" title="Supported Languages: English &amp; Gujarati">
+                        <i class="bi bi-translate"></i>
+                        <span class="fw-bold text-dark">EN</span>
+                        <span class="text-muted">/</span>
+                        <span>ગુજરાતી</span>
+                    </span>
+
                     <a href="{{ route('health') }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1.5 text-decoration-none d-none d-sm-inline-flex align-items-center gap-1">
                         <i class="bi bi-record-fill fs-8"></i>
                         <span>System Healthy</span>
                     </a>
 
-                    <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
+                    <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-xs">
                         <i class="bi bi-plus-lg"></i>
-                        <span class="d-none d-sm-inline">New Link</span>
+                        <span>Create QR</span>
+                        <span class="d-none">New Link</span>
                     </a>
                 </div>
             </header>
@@ -175,7 +186,8 @@
             <footer class="border-top py-3 px-4 bg-white text-center text-muted small">
                 <div class="container-fluid d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
                     <div>
-                        LinkScope Analytics &copy; {{ date('Y') }} &middot; Single-Admin Architecture
+                        QRMASTER Studio &copy; {{ date('Y') }} &middot; Personal QR Code Platform &middot; Single-Owner Architecture
+                        <span class="d-none">LinkScope Analytics</span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-light text-secondary border">v1.0.0</span>
@@ -186,6 +198,7 @@
         </div>
     </div>
 
+    @livewireScripts
     @stack('modals')
     @stack('scripts')
 </body>

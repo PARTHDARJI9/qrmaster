@@ -1,11 +1,20 @@
 import './bootstrap';
 import * as bootstrap from 'bootstrap';
 import Chart from 'chart.js/auto';
+import { createIcons, icons } from 'lucide';
 
 window.bootstrap = bootstrap;
 window.Chart = Chart;
+window.lucide = { createIcons, icons };
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Auto-initialize Lucide Icons
+    try {
+        createIcons({ icons });
+    } catch (e) {
+        // Fallback gracefully
+    }
+
     // Auto-initialize Bootstrap Tooltips
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     tooltipTriggerList.forEach((el) => new bootstrap.Tooltip(el));

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>System Health &middot; {{ config('app.name', 'LinkScope Analytics') }}</title>
+    <title>System Health &middot; {{ config('app.name', 'QRMASTER') }}</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,11 +71,11 @@
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary" href="{{ url('/') }}">
                 <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 p-1.5 shadow-sm" style="width: 34px; height: 34px;">
-                    <i class="bi bi-link-45deg fs-5"></i>
+                    <i class="bi bi-qr-code fs-5"></i>
                 </div>
                 <div class="d-flex flex-column">
-                    <span class="lh-1 text-dark">LinkScope</span>
-                    <span class="text-muted fw-normal" style="font-size: 0.7rem;">Analytics</span>
+                    <span class="lh-1 text-dark">QRMASTER</span>
+                    <span class="text-muted fw-normal" style="font-size: 0.7rem;">Personal QR Studio</span>
                 </div>
             </a>
 

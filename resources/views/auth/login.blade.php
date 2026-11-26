@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign In &middot; {{ config('app.name', 'LinkScope Analytics') }}</title>
+    <title>Sign In &middot; {{ config('app.name', 'QRMASTER') }}</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,11 +17,11 @@
                 <!-- Brand Header -->
                 <div class="text-center mb-4">
                     <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 p-3 shadow-sm mb-2" style="width: 52px; height: 52px;">
-                        <i class="bi bi-link-45deg fs-2"></i>
+                        <i class="bi bi-qr-code fs-2"></i>
                     </div>
-                    <h4 class="fw-bold text-dark mb-1">LinkScope</h4>
+                    <h4 class="fw-bold text-dark mb-1">QRMASTER</h4>
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-medium">
-                        Administrator Access
+                        Studio Owner Access
                     </span>
                 </div>
 
@@ -30,7 +30,7 @@
                     <div class="card-body p-4 p-md-5">
                         <div class="mb-4 text-center">
                             <h5 class="fw-semibold text-dark mb-1">Sign In</h5>
-                            <p class="text-muted small mb-0">Enter your credentials to access the analytics console</p>
+                            <p class="text-muted small mb-0">Enter your credentials to access your personal QR studio</p>
                         </div>
 
                         <!-- Status / Success Message -->
@@ -74,7 +74,7 @@
                                         required
                                         autofocus
                                         autocomplete="email"
-                                        placeholder="admin@linkscope.local"
+                                        placeholder="owner@qrmaster.local"
                                     >
                                 </div>
                             </div>
@@ -127,7 +127,7 @@
                 <!-- Footer Note -->
                 <div class="text-center mt-4">
                     <small class="text-muted">
-                        LinkScope Analytics &copy; {{ date('Y') }} &middot; Privacy-Conscious Architecture
+                        QRMASTER &copy; {{ date('Y') }} &middot; Personal QR Code Studio
                     </small>
                 </div>
             </div>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\LinkController;
 use Illuminate\Support\Facades\Route;
 
 // Health check endpoint
@@ -26,4 +27,5 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // Protected Administrator Routes
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::resource('links', LinkController::class);
 });

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
+use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\RedirectController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('links', LinkController::class);
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+
+    // QR Codes & UTM Builder
+    Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
+    Route::get('/qr/{link}/preview', [QRCodeController::class, 'preview'])->name('qr.preview');
+    Route::get('/qr/{link}/download', [QRCodeController::class, 'download'])->name('qr.download');
 });
 
 // Catch-all Public Short-Link Redirection & Password Verification

@@ -183,13 +183,22 @@
             </div>
         </x-card>
 
-        <!-- QR Code Placeholder (To be wired in M11) -->
-        <x-card title="QR Code" subtitle="Visual short URL representation">
-            <div class="text-center py-3">
-                <div class="d-inline-flex align-items-center justify-content-center p-3 border rounded bg-light mb-2">
-                    <i class="bi bi-qr-code fs-1 text-secondary"></i>
+        <!-- QR Code Generator Card -->
+        <x-card title="QR Code" subtitle="Scan or download vector QR code">
+            <div class="text-center py-2">
+                <div class="d-inline-flex align-items-center justify-content-center p-2.5 border rounded-3 bg-white shadow-xs mb-3" style="max-width: 200px;">
+                    <img src="{{ route('qr.preview', $link) }}" alt="QR Code for {{ $link->slug }}" class="img-fluid" style="width: 170px; height: 170px;">
                 </div>
-                <div class="text-muted small">QR code generation available in Milestone 11.</div>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ route('qr.download', $link) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-download"></i>
+                        <span>Download SVG</span>
+                    </a>
+                    <a href="{{ route('qr.index', ['link_id' => $link->id]) }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" title="Build UTM tagged QR">
+                        <i class="bi bi-sliders"></i>
+                        <span>UTM Builder</span>
+                    </a>
+                </div>
             </div>
         </x-card>
     </div>

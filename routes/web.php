@@ -7,6 +7,7 @@ use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\RedirectController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 // Health check endpoint
@@ -37,6 +38,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
     Route::get('/qr/{link}/preview', [QRCodeController::class, 'preview'])->name('qr.preview');
     Route::get('/qr/{link}/download', [QRCodeController::class, 'download'])->name('qr.download');
+
+    // Reports & CSV Export
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/clicks', [ReportController::class, 'exportClicks'])->name('reports.export.clicks');
+    Route::get('/reports/export/links', [ReportController::class, 'exportLinks'])->name('reports.export.links');
 });
 
 // Catch-all Public Short-Link Redirection & Password Verification

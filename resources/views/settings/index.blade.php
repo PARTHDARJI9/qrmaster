@@ -1,0 +1,209 @@
+@extends('layouts.app')
+
+@section('title', 'System Settings')
+@section('breadcrumb', 'Settings')
+
+@section('header')
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div>
+        <h4 class="fw-bold text-dark mb-1">System Settings &amp; Security Controls</h4>
+        <p class="text-secondary small mb-0">
+            Manage administrator credentials, privacy safeguards, redirect defaults, and data retention windows.
+        </p>
+    </div>
+</div>
+@endsection
+
+@section('content')
+<div class="row g-4 mb-4">
+    <!-- Left Column: Administrator Profile Form -->
+    <div class="col-lg-6">
+        <x-card title="Administrator Profile" subtitle="Account credentials and authentication">
+            <form method="POST" action="{{ route('settings.profile.update') }}">
+                @csrf
+                @method('PUT')
+
+                <div class="mb-3">
+                    <label for="name" class="form-label fw-semibold text-dark small">Administrator Name</label>
+                    <input
+                        type="text"
+                        name="name"
+                        id="name"
+                        class="form-control form-control-sm @error('name') is-invalid @enderror"
+                        value="{{ old('name', $admin->name) }}"
+                        required
+                    >
+                    @error('name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label fw-semibold text-dark small">Email Address</label>
+                    <input
+                        type="email"
+                        name="email"
+                        id="email"
+                        class="form-control form-control-sm @error('email') is-invalid @enderror"
+                        value="{{ old('email', $admin->email) }}"
+                        required
+                    >
+                    @error('email')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <hr class="my-4 text-muted">
+                <h6 class="fw-bold text-dark fs-7 mb-2">Change Password</h6>
+                <p class="text-muted fs-8 mb-3">Leave blank if you do not wish to update your current password.</p>
+
+                <div class="mb-3">
+                    <label for="current_password" class="form-label fw-semibold text-dark small">Current Password</label>
+                    <input
+                        type="password"
+                        name="current_password"
+                        id="current_password"
+                        class="form-control form-control-sm @error('current_password') is-invalid @enderror"
+                        autocomplete="current-password"
+                    >
+                    @error('current_password')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="new_password" class="form-label fw-semibold text-dark small">New Password</label>
+                        <input
+                            type="password"
+                            name="new_password"
+                            id="new_password"
+                            class="form-control form-control-sm @error('new_password') is-invalid @enderror"
+                            autocomplete="new-password"
+                        >
+                        @error('new_password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="new_password_confirmation" class="form-label fw-semibold text-dark small">Confirm New Password</label>
+                        <input
+                            type="password"
+                            name="new_password_confirmation"
+                            id="new_password_confirmation"
+                            class="form-control form-control-sm"
+                            autocomplete="new-password"
+                        >
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-xs">
+                        <i class="bi bi-check2"></i>
+                        <span>Save Profile Changes</span>
+                    </button>
+                </div>
+            </form>
+        </x-card>
+
+        <!-- Reserved Keywords Inspection -->
+        <x-card title="Reserved System Keywords" subtitle="URL slugs reserved for core routing">
+            <p class="text-muted small mb-2">The following slugs cannot be allocated to custom short links to prevent route collisions:</p>
+            <div class="d-flex flex-wrap gap-1.5">
+                @foreach (config('linkscope.reserved_slugs', []) as $resSlug)
+                    <span class="badge bg-light text-secondary border font-monospace fs-8">/{{ $resSlug }}</span>
+                @endforeach
+            </div>
+        </x-card>
+    </div>
+
+    <!-- Right Column: Privacy Architecture & Operational Defaults -->
+    <div class="col-lg-6">
+        <!-- Privacy Architecture Card -->
+        <x-card title="Privacy & Security Safeguards" subtitle="Verified cryptographic tracking architecture">
+            <div class="list-group list-group-flush small">
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold text-dark">IP Anonymization Protocol</div>
+                        <small class="text-muted">HMAC-SHA256 salted hash; zero raw IP addresses stored</small>
+                    </div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                </div>
+
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold text-dark">HMAC Secret Derivation</div>
+                        <small class="text-muted">
+                            {{ $hmacConfigured ? 'Dedicated LINKSCOPE_HMAC_SECRET' : 'Fallback to application APP_KEY' }}
+                        </small>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Configured</span>
+                </div>
+
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold text-dark">Local GeoLite2 City Database</div>
+                        <small class="text-muted font-monospace fs-8 text-truncate d-block" style="max-width: 280px;" title="{{ $geoipPath }}">
+                            {{ $geoipPath }}
+                        </small>
+                    </div>
+                    @if ($geoipConfigured)
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Loaded</span>
+                    @else
+                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Optional</span>
+                    @endif
+                </div>
+
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="fw-semibold text-dark">Access Control Level</div>
+                        <small class="text-muted">Single Administrator mode; public registration closed (404)</small>
+                    </div>
+                    <span class="badge bg-info-subtle text-info border border-info-subtle">Restricted</span>
+                </div>
+            </div>
+        </x-card>
+
+        <!-- Operational Configuration Defaults Form -->
+        <x-card title="Operational Defaults" subtitle="Redirection rules and event retention">
+            <form method="POST" action="{{ route('settings.update') }}">
+                @csrf
+                @method('PUT')
+
+                <div class="mb-3">
+                    <label for="default_redirect_status" class="form-label fw-semibold text-dark small">Default Redirect Status Code</label>
+                    <select name="default_redirect_status" id="default_redirect_status" class="form-select form-select-sm">
+                        <option value="302" {{ $defaultRedirectStatus == 302 ? 'selected' : '' }}>302 Found (Standard Temporary Redirect - Recommended for Analytics)</option>
+                        <option value="301" {{ $defaultRedirectStatus == 301 ? 'selected' : '' }}>301 Moved Permanently (Cached aggressively by browsers)</option>
+                        <option value="307" {{ $defaultRedirectStatus == 307 ? 'selected' : '' }}>307 Temporary Redirect (Preserves HTTP Method)</option>
+                        <option value="308" {{ $defaultRedirectStatus == 308 ? 'selected' : '' }}>308 Permanent Redirect (Preserves HTTP Method)</option>
+                    </select>
+                    <div class="form-text fs-8">HTTP 302 is recommended so every visit hits the tracking engine before destination redirect.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="retention_days" class="form-label fw-semibold text-dark small">Click Event Retention Window (Days)</label>
+                    <input
+                        type="number"
+                        name="retention_days"
+                        id="retention_days"
+                        class="form-control form-control-sm"
+                        min="7"
+                        max="730"
+                        value="{{ $retentionDays }}"
+                        required
+                    >
+                    <div class="form-text fs-8">Raw click events older than this threshold can be pruned in cleanup jobs (7 to 730 days).</div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-xs">
+                        <i class="bi bi-save"></i>
+                        <span>Save Preferences</span>
+                    </button>
+                </div>
+            </form>
+        </x-card>
+    </div>
+</div>
+@endsection

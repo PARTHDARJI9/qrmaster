@@ -30,6 +30,7 @@ return [
         'dashboard',
         'links',
         'analytics',
+        'qr',
         'reports',
         'settings',
         'health',

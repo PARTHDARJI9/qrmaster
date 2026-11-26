@@ -8,6 +8,7 @@ use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
 // Health check endpoint
@@ -43,6 +44,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/export/clicks', [ReportController::class, 'exportClicks'])->name('reports.export.clicks');
     Route::get('/reports/export/links', [ReportController::class, 'exportLinks'])->name('reports.export.links');
+
+    // System Settings & Profile
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile.update');
+    Route::put('/settings', [SettingController::class, 'updateSettings'])->name('settings.update');
 });
 
 // Catch-all Public Short-Link Redirection & Password Verification

@@ -1,72 +1,146 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard &middot; {{ config('app.name', 'LinkScope Analytics') }}</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    @vite(['resources/scss/app.scss', 'resources/js/app.js'])
-</head>
-<body class="d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-3">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary" href="{{ route('dashboard') }}">
-                <i class="bi bi-link-45deg fs-4"></i>
-                <span>LinkScope</span>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fs-7">Console</span>
-            </a>
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-secondary small d-none d-sm-inline">
-                    <i class="bi bi-person-circle me-1"></i> {{ auth()->user()->name }} ({{ auth()->user()->email }})
-                </span>
-                <form method="POST" action="{{ route('logout') }}" class="d-inline">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1">
-                        <i class="bi bi-box-arrow-right"></i>
-                        <span>Logout</span>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </nav>
+@extends('layouts.app')
 
-    <main class="flex-grow-1 py-5">
-        <div class="container">
-            <div class="card p-4 border bg-white mb-4">
-                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                    <h5 class="fw-bold mb-0 text-dark">
-                        <i class="bi bi-shield-check text-success me-2"></i>Administrator Authentication Verified
-                    </h5>
-                    <span class="badge bg-success-subtle text-success">Milestone 02: Active</span>
+@section('title', 'Dashboard')
+@section('breadcrumb', 'Dashboard')
+
+@section('header')
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div>
+        <h4 class="fw-bold text-dark mb-1">Overview Dashboard</h4>
+        <p class="text-secondary small mb-0">
+            Welcome back, {{ auth()->user()->name }}. System ready for link creation, redirection, and traffic tracking.
+        </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="btn btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm">
+            <i class="bi bi-plus-lg"></i>
+            <span>Create Short Link</span>
+        </a>
+    </div>
+</div>
+@endsection
+
+@section('content')
+<!-- KPI Metric Cards Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <x-kpi-card
+            title="Total Links"
+            value="{{ $totalLinks ?? 0 }}"
+            icon="bi-link-45deg"
+            icon-bg="bg-primary-subtle"
+            icon-color="text-primary"
+            badge-text="0 Active"
+            badge-color="primary"
+            subtext="0 Expired"
+        />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <x-kpi-card
+            title="Total Clicks"
+            value="{{ $totalClicks ?? 0 }}"
+            icon="bi-cursor-fill"
+            icon-bg="bg-info-subtle"
+            icon-color="text-info"
+            badge-text="All Events"
+            badge-color="info"
+            subtext="HTTP 302"
+        />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <x-kpi-card
+            title="Human Visitors"
+            value="{{ $humanClicks ?? 0 }}"
+            icon="bi-people-fill"
+            icon-bg="bg-success-subtle"
+            icon-color="text-success"
+            badge-text="Privacy Safe"
+            badge-color="success"
+            subtext="Estimated unique"
+        />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <x-kpi-card
+            title="Bot Traffic"
+            value="{{ $botClicks ?? 0 }}"
+            icon="bi-robot"
+            icon-bg="bg-warning-subtle"
+            icon-color="text-warning"
+            badge-text="Heuristic"
+            badge-color="warning"
+            subtext="Separated filter"
+        />
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Traffic Trend Chart Container (Placeholder UI) -->
+    <div class="col-lg-8">
+        <x-card title="Traffic Trend" subtitle="Daily redirect events over time">
+            <x-slot:headerActions>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Date range selection">
+                    <button type="button" class="btn btn-outline-secondary active">7 Days</button>
+                    <button type="button" class="btn btn-outline-secondary">30 Days</button>
+                    <button type="button" class="btn btn-outline-secondary">All Time</button>
                 </div>
-                <p class="text-secondary mb-3">
-                    Welcome to the LinkScope Analytics admin shell. You are securely authenticated as <strong>{{ auth()->user()->name }}</strong>.
-                </p>
-                <div class="row g-3 small">
-                    <div class="col-sm-6">
-                        <div class="p-2 border rounded bg-light">
-                            <div class="text-muted">Account Status</div>
-                            <div class="fw-semibold text-success"><i class="bi bi-check-circle me-1"></i>Active Administrator</div>
-                        </div>
+            </x-slot:headerActions>
+
+            <x-empty-state
+                icon="bi-graph-up"
+                title="No Traffic Recorded Yet"
+                description="Once visitors follow your short links, daily and hourly traffic trends will appear here."
+            >
+                <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Create First Link</span>
+                </a>
+            </x-empty-state>
+        </x-card>
+    </div>
+
+    <!-- System Architecture & Privacy Status -->
+    <div class="col-lg-4">
+        <x-card title="Privacy & Security" subtitle="Active tracking safeguards">
+            <div class="list-group list-group-flush small">
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-check text-success fs-6"></i>
+                        <span>IP Anonymization</span>
                     </div>
-                    <div class="col-sm-6">
-                        <div class="p-2 border rounded bg-light">
-                            <div class="text-muted">Last Successful Login</div>
-                            <div class="fw-semibold text-dark">{{ auth()->user()->last_login_at?->toIso8601String() ?? 'First Session' }}</div>
-                        </div>
+                    <span class="badge bg-success-subtle text-success">HMAC-SHA256</span>
+                </div>
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-lock-fill text-primary fs-6"></i>
+                        <span>Single Administrator</span>
                     </div>
+                    <span class="badge bg-primary-subtle text-primary">Restricted</span>
+                </div>
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-filter-circle text-warning fs-6"></i>
+                        <span>Bot Detection</span>
+                    </div>
+                    <span class="badge bg-warning-subtle text-warning">Heuristic Filter</span>
+                </div>
+                <div class="list-group-item px-0 py-2.5 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-arrow-repeat text-info fs-6"></i>
+                        <span>Redirect Strategy</span>
+                    </div>
+                    <span class="badge bg-info-subtle text-info">HTTP 302 Default</span>
                 </div>
             </div>
-        </div>
-    </main>
+        </x-card>
+    </div>
+</div>
 
-    <footer class="py-3 bg-white border-top text-center text-muted small">
-        <div class="container">
-            LinkScope Analytics &copy; {{ date('Y') }} &middot; Single Admin &middot; Advanced Privacy-Conscious Analytics
-        </div>
-    </footer>
-</body>
-</html>
+<!-- Top Performing Links Table (Empty State Display) -->
+<x-card title="Top Performing Links" subtitle="Ranked by total click count">
+    <x-empty-state
+        icon="bi-link-45deg"
+        title="No Links Created"
+        description="Your short links will appear here with destination URLs, click volumes, and quick management actions."
+    />
+</x-card>
+@endsection

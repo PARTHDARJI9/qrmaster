@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
+use App\Http\Controllers\RedirectController;
 use Illuminate\Support\Facades\Route;
 
 // Health check endpoint
@@ -29,3 +30,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('links', LinkController::class);
 });
+
+// Catch-all Public Short-Link Redirection & Password Verification
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/{slug}', [RedirectController::class, 'show'])
+        ->where('slug', '[a-zA-Z0-9_\-]+')
+        ->name('redirect');
+
+    Route::post('/{slug}', [RedirectController::class, 'verifyPassword'])
+        ->where('slug', '[a-zA-Z0-9_\-]+')
+        ->name('redirect.password');
+});
+

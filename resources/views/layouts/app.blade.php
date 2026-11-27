@@ -49,11 +49,21 @@
                     <span>Dashboard</span>
                 </a>
 
-                <div class="ls-nav-section-title">Link Management</div>
+                <div class="ls-nav-section-title">QR Studio</div>
+                <a href="{{ route('qr.library') }}" class="ls-nav-link {{ request()->routeIs('qr.library') ? 'active' : '' }}">
+                    <i class="bi bi-grid-fill"></i>
+                    <span>QR Library</span>
+                </a>
                 <a href="{{ route('qr.create') }}" class="ls-nav-link {{ request()->routeIs('qr.create') ? 'active' : '' }}">
                     <i class="bi bi-plus-circle"></i>
                     <span>Create QR</span>
                 </a>
+                <a href="{{ route('qr.index') }}" class="ls-nav-link {{ request()->routeIs('qr.index') ? 'active' : '' }}">
+                    <i class="bi bi-qr-code"></i>
+                    <span>QR Codes</span>
+                </a>
+
+                <div class="ls-nav-section-title">Link Management</div>
                 <a href="{{ Route::has('links.index') ? route('links.index') : url('/links') }}" class="ls-nav-link {{ request()->is('links') ? 'active' : '' }}">
                     <i class="bi bi-link-45deg"></i>
                     <span>All Links</span>
@@ -67,10 +77,6 @@
                 <a href="{{ Route::has('analytics.index') ? route('analytics.index') : url('/analytics') }}" class="ls-nav-link {{ request()->is('analytics*') ? 'active' : '' }}">
                     <i class="bi bi-graph-up-arrow"></i>
                     <span>Traffic &amp; Insights</span>
-                </a>
-                <a href="{{ Route::has('qr.index') ? route('qr.index') : url('/qr') }}" class="ls-nav-link {{ request()->is('qr*') ? 'active' : '' }}">
-                    <i class="bi bi-qr-code"></i>
-                    <span>QR Codes</span>
                 </a>
                 <a href="{{ Route::has('reports.index') ? route('reports.index') : url('/reports') }}" class="ls-nav-link {{ request()->is('reports*') ? 'active' : '' }}">
                     <i class="bi bi-file-earmark-spreadsheet"></i>

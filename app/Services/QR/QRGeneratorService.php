@@ -147,6 +147,16 @@ class QRGeneratorService
         return $this->generateSvg($payload, $mergedOptions);
     }
 
+    /**
+     * Render inline Data URI for an Eloquent QRCode model instance.
+     */
+    public function generateDataUriForModel(QRCodeModel $qrCode, array $overrides = []): string
+    {
+        $svg = $this->generateForModel($qrCode, $overrides);
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Style & Fill Resolvers

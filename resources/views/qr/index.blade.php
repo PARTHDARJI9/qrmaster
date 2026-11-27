@@ -12,9 +12,13 @@
         </p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('links.create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm">
+        <a href="{{ route('qr.library') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5 shadow-sm">
+            <i class="bi bi-grid-fill"></i>
+            <span>QR Library</span>
+        </a>
+        <a href="{{ route('qr.create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-sm">
             <i class="bi bi-plus-lg"></i>
-            <span>Create Link</span>
+            <span>Create QR</span>
         </a>
     </div>
 </div>

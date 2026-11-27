@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
 
     // QR Codes & UTM Builder
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
+    Route::get('/qr/library', [QRStudioController::class, 'library'])->name('qr.library');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
     Route::get('/qr/{qrCode}/download-file/{format?}', [QRStudioController::class, 'downloadFile'])->name('qr.download.file');
     Route::put('/qr/{qrCode}/destination', [QRStudioController::class, 'updateDestination'])->name('qr.destination.update');

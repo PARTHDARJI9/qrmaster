@@ -26,6 +26,14 @@ class QRStudioController extends Controller
     }
 
     /**
+     * Show the complete QR Code Management Library.
+     */
+    public function library(): View
+    {
+        return view('qr.library');
+    }
+
+    /**
      * Download the specified QR code in requested format (svg or eps).
      */
     public function downloadFile(QRCodeModel $qrCode, string $format = 'svg'): Response|StreamedResponse

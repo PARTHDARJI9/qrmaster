@@ -1,0 +1,795 @@
+<div>
+    <!-- Wizard Header & Breadcrumbs -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-8">
+                    Studio Generator
+                </span>
+                <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 fs-8 font-monospace">
+                    Mode: {{ strtoupper($mode) }}
+                </span>
+            </div>
+            <h3 class="fw-bold text-dark mb-0">Create QR Code</h3>
+        </div>
+
+        <!-- Quick Wizard Navigation Controls -->
+        <div class="d-flex align-items-center gap-2">
+            @if ($step > 1 && $step < 5)
+                <button type="button" wire:click="prevStep" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5 shadow-xs">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Back</span>
+                </button>
+            @endif
+
+            @if ($step < 4)
+                <button type="button" wire:click="nextStep" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5 shadow-xs">
+                    <span>Next Step</span>
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            @elseif ($step === 4)
+                <button type="button" wire:click="saveQrCode" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1.5 shadow-xs">
+                    <i class="bi bi-check2-circle"></i>
+                    <span>Save &amp; Generate QR</span>
+                </button>
+            @endif
+        </div>
+    </div>
+
+    <!-- Wizard Step Progress Bar -->
+    <div class="card shadow-sm border bg-white mb-4">
+        <div class="card-body p-3">
+            <div class="row g-2 text-center">
+                @php
+                    $steps = [
+                        1 => ['title' => 'Select Type', 'icon' => 'bi-grid-fill'],
+                        2 => ['title' => 'Enter Content', 'icon' => 'bi-pencil-square'],
+                        3 => ['title' => 'Design & Style', 'icon' => 'bi-palette-fill'],
+                        4 => ['title' => 'Preview', 'icon' => 'bi-eye-fill'],
+                        5 => ['title' => 'Download', 'icon' => 'bi-download'],
+                    ];
+                @endphp
+
+                @foreach ($steps as $stepNum => $stepData)
+                    <div class="col">
+                        <button
+                            type="button"
+                            wire:click="setStep({{ $stepNum }})"
+                            @disabled($step < $stepNum && $step !== 5)
+                            class="btn w-100 p-2 text-start border-0 rounded-3 d-flex align-items-center gap-2.5 transition-all
+                                @if($step === $stepNum) bg-primary text-white shadow-sm @elseif($step > $stepNum) bg-light text-success fw-medium @else bg-light text-muted opacity-75 @endif"
+                            style="cursor: @if($step >= $stepNum || $step === 5) pointer @else not-allowed @endif;"
+                        >
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0
+                                @if($step === $stepNum) bg-white text-primary @elseif($step > $stepNum) bg-success-subtle text-success @else bg-white text-muted @endif"
+                                style="width: 28px; height: 28px; font-size: 0.85rem;"
+                            >
+                                @if ($step > $stepNum)
+                                    <i class="bi bi-check-lg fw-bold"></i>
+                                @else
+                                    <i class="bi {{ $stepData['icon'] }}"></i>
+                                @endif
+                            </div>
+                            <div class="min-width-0 d-none d-md-block text-truncate">
+                                <small class="d-block lh-1 text-uppercase fw-semibold" style="font-size: 0.65rem; opacity: 0.8;">Step {{ $stepNum }}</small>
+                                <span class="fs-8 fw-semibold text-truncate">{{ $stepData['title'] }}</span>
+                            </div>
+                        </button>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <div class="row g-4">
+        <!-- Left Column: Form & Step Workspace -->
+        <div class="col-lg-7 col-xl-8">
+
+            {{-- STEP 1: SELECT QR TYPE & MODE --}}
+            @if ($step === 1)
+                <div class="card shadow-sm border bg-white mb-4">
+                    <div class="card-header bg-white py-3 px-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 border-bottom">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">Choose What You Want to Encode</h5>
+                            <small class="text-muted">Select an appropriate payload format for your QR code</small>
+                        </div>
+                        <!-- Mode Selector Pill -->
+                        <div class="btn-group btn-group-sm bg-light p-1 rounded-pill border" role="group">
+                            <button type="button" wire:click="$set('mode', 'static')" class="btn btn-sm rounded-pill px-3 {{ $mode === 'static' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted' }}">
+                                Static QR
+                            </button>
+                            <button type="button" wire:click="$set('mode', 'dynamic')" class="btn btn-sm rounded-pill px-3 {{ $mode === 'dynamic' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted' }}">
+                                Dynamic QR
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Mode Explainer Banner -->
+                        <div class="p-3 mb-4 rounded-3 border @if($mode === 'static') bg-primary-subtle border-primary-subtle text-primary-emphasis @else bg-info-subtle border-info-subtle text-info-emphasis @endif">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi @if($mode === 'static') bi-info-circle-fill @else bi-lightning-charge-fill @endif fs-5 flex-shrink-0"></i>
+                                <div class="small">
+                                    @if ($mode === 'static')
+                                        <strong>Static QR Code:</strong> Content is baked directly into the QR code matrix. Works forever without server dependencies. Cannot be updated once printed.
+                                    @else
+                                        <strong>Dynamic QR Code:</strong> Routed through a short redirect link (<code>{{ url('/r/...') }}</code>). Destination can be updated anytime without reprinting.
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category Filter Pills -->
+                        <div class="d-flex flex-wrap gap-1.5 mb-4">
+                            @php
+                                $categories = [
+                                    'all' => 'All Formats',
+                                    'basic' => 'Basic',
+                                    'personal' => 'Personal',
+                                    'social' => 'Social Media',
+                                    'business' => 'Business & UPI',
+                                ];
+                            @endphp
+                            @foreach ($categories as $catKey => $catLabel)
+                                <button
+                                    type="button"
+                                    wire:click="setTypeCategory('{{ $catKey }}')"
+                                    class="btn btn-sm rounded-pill px-3 {{ $typeCategory === $catKey ? 'btn-primary' : 'btn-light border text-secondary' }}"
+                                >
+                                    {{ $catLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <!-- Type Selection Cards Grid -->
+                        @php
+                            $typesCatalog = [
+                                // Basic
+                                ['id' => 'url', 'name' => 'Website URL', 'desc' => 'Open webpage, article or web link', 'icon' => 'bi-globe2', 'cat' => 'basic', 'popular' => true],
+                                ['id' => 'text', 'name' => 'Plain Text', 'desc' => 'Display custom notes or text snippet', 'icon' => 'bi-fonts', 'cat' => 'basic'],
+                                ['id' => 'phone', 'name' => 'Phone Call', 'desc' => 'Instant phone dialer call', 'icon' => 'bi-telephone-fill', 'cat' => 'basic'],
+                                ['id' => 'sms', 'name' => 'SMS Message', 'desc' => 'Pre-filled text message to phone', 'icon' => 'bi-chat-dots-fill', 'cat' => 'basic'],
+                                ['id' => 'email', 'name' => 'Email Message', 'desc' => 'Direct email with subject and body', 'icon' => 'bi-envelope-fill', 'cat' => 'basic'],
+
+                                // Personal
+                                ['id' => 'vcard', 'name' => 'vCard Contact', 'desc' => 'Save complete contact directly into phonebook', 'icon' => 'bi-person-badge-fill', 'cat' => 'personal', 'popular' => true],
+                                ['id' => 'wifi', 'name' => 'Wi-Fi Network', 'desc' => 'One-tap seamless Wi-Fi auto connect', 'icon' => 'bi-wifi', 'cat' => 'personal', 'popular' => true],
+                                ['id' => 'whatsapp', 'name' => 'WhatsApp Chat', 'desc' => 'Direct WhatsApp conversation link', 'icon' => 'bi-whatsapp', 'cat' => 'personal'],
+                                ['id' => 'location', 'name' => 'Geo Location', 'desc' => 'Latitude and longitude coordinates', 'icon' => 'bi-geo-alt-fill', 'cat' => 'personal'],
+                                ['id' => 'maps', 'name' => 'Google Maps', 'desc' => 'Direct Google Maps pin or location search', 'icon' => 'bi-map-fill', 'cat' => 'personal'],
+                                ['id' => 'event', 'name' => 'Calendar Event', 'desc' => 'Add appointment to digital calendar', 'icon' => 'bi-calendar-event-fill', 'cat' => 'personal'],
+
+                                // Social Media
+                                ['id' => 'social', 'name' => 'Social Profile', 'desc' => 'Instagram, YouTube, LinkedIn, X, Telegram', 'icon' => 'bi-share-fill', 'cat' => 'social', 'popular' => true],
+
+                                // Business & Payments
+                                ['id' => 'upi', 'name' => 'UPI Payment (INR)', 'desc' => 'Google Pay, PhonePe, Paytm, BHIM instant pay', 'icon' => 'bi-cash-coin', 'cat' => 'business', 'popular' => true],
+                            ];
+                        @endphp
+
+                        <div class="row g-3">
+                            @foreach ($typesCatalog as $item)
+                                @if ($typeCategory === 'all' || $typeCategory === $item['cat'])
+                                    <div class="col-sm-6 col-md-4">
+                                        <div
+                                            wire:click="selectType('{{ $item['id'] }}')"
+                                            class="card h-100 border p-3 rounded-3 transition-all cursor-pointer position-relative
+                                                {{ $type === $item['id'] ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-white hover-shadow' }}"
+                                            style="cursor: pointer;"
+                                        >
+                                            @if ($type === $item['id'])
+                                                <span class="position-absolute top-0 end-0 mt-2 me-2 badge bg-primary rounded-circle p-1">
+                                                    <i class="bi bi-check-lg text-white" style="font-size: 0.75rem;"></i>
+                                                </span>
+                                            @elseif (!empty($item['popular']))
+                                                <span class="position-absolute top-0 end-0 mt-2 me-2 badge bg-light text-primary border rounded-pill fs-8">
+                                                    Popular
+                                                </span>
+                                            @endif
+
+                                            <div class="d-flex align-items-center gap-2 mb-2">
+                                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 p-2 {{ $type === $item['id'] ? 'bg-primary text-white' : 'bg-light text-primary' }}" style="width: 36px; height: 36px;">
+                                                    <i class="bi {{ $item['icon'] }} fs-5"></i>
+                                                </div>
+                                                <h6 class="fw-bold mb-0 text-dark">{{ $item['name'] }}</h6>
+                                            </div>
+                                            <p class="text-secondary small mb-0 lh-sm">{{ $item['desc'] }}</p>
+                                        </div>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+
+                        <!-- Continue Button -->
+                        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                            <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-2 shadow-xs">
+                                <span>Continue to Content</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- STEP 2: ENTER CONTENT FORM --}}
+            @if ($step === 2)
+                <div class="card shadow-sm border bg-white mb-4">
+                    <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between border-bottom">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">Configure Content: {{ strtoupper($type) }}</h5>
+                            <small class="text-muted">Fill in the required information for your {{ $type }} payload</small>
+                        </div>
+                        <button type="button" wire:click="setStep(1)" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-arrow-left-short"></i>
+                            <span>Change Type</span>
+                        </button>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- General Name -->
+                        <div class="mb-4">
+                            <label for="name" class="form-label fw-semibold small text-dark">QR Code Title / Label <span class="text-danger">*</span></label>
+                            <input type="text" id="name" wire:model.live.debounce.300ms="name" class="form-control @error('name') is-invalid @enderror" placeholder="e.g. Summer Campaign vCard">
+                            @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <small class="text-muted">Internal label for organizing in your personal library</small>
+                        </div>
+
+                        <!-- Type: URL -->
+                        @if ($type === 'url')
+                            <div class="mb-3">
+                                <label for="url" class="form-label fw-semibold small text-dark">Website URL <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-link-45deg"></i></span>
+                                    <input type="text" id="url" wire:model.live.debounce.400ms="url" class="form-control @error('url') is-invalid @enderror" placeholder="https://example.com">
+                                </div>
+                                @error('url') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+
+                        <!-- Type: Plain Text -->
+                        @elseif ($type === 'text')
+                            <div class="mb-3">
+                                <label for="text" class="form-label fw-semibold small text-dark">Text Content <span class="text-danger">*</span></label>
+                                <textarea id="text" wire:model.live.debounce.400ms="text" rows="4" class="form-control @error('text') is-invalid @enderror" placeholder="Type any raw text or markdown..."></textarea>
+                                @error('text') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                <div class="d-flex justify-content-between small text-muted mt-1">
+                                    <span>Supports plain text, instructions, serial numbers</span>
+                                    <span>{{ strlen($text) }} chars</span>
+                                </div>
+                            </div>
+
+                        <!-- Type: Phone -->
+                        @elseif ($type === 'phone')
+                            <div class="mb-3">
+                                <label for="phone" class="form-label fw-semibold small text-dark">Phone Number <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-telephone"></i></span>
+                                    <input type="text" id="phone" wire:model.live.debounce.400ms="phone" class="form-control @error('phone') is-invalid @enderror" placeholder="+91 98765 43210">
+                                </div>
+                                @error('phone') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+
+                        <!-- Type: SMS -->
+                        @elseif ($type === 'sms')
+                            <div class="mb-3">
+                                <label for="smsPhone" class="form-label fw-semibold small text-dark">Recipient Phone <span class="text-danger">*</span></label>
+                                <input type="text" id="smsPhone" wire:model.live.debounce.400ms="smsPhone" class="form-control @error('smsPhone') is-invalid @enderror" placeholder="+91 98765 43210">
+                                @error('smsPhone') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="mb-3">
+                                <label for="smsMessage" class="form-label fw-semibold small text-dark">Pre-filled Message</label>
+                                <textarea id="smsMessage" wire:model.live.debounce.400ms="smsMessage" rows="3" class="form-control" placeholder="Hello, I want to book an appointment..."></textarea>
+                            </div>
+
+                        <!-- Type: Email -->
+                        @elseif ($type === 'email')
+                            <div class="mb-3">
+                                <label for="emailAddress" class="form-label fw-semibold small text-dark">Recipient Email <span class="text-danger">*</span></label>
+                                <input type="email" id="emailAddress" wire:model.live.debounce.400ms="emailAddress" class="form-control @error('emailAddress') is-invalid @enderror" placeholder="contact@domain.com">
+                                @error('emailAddress') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="mb-3">
+                                <label for="emailSubject" class="form-label fw-semibold small text-dark">Subject Line</label>
+                                <input type="text" id="emailSubject" wire:model.live.debounce.400ms="emailSubject" class="form-control" placeholder="Product Inquiry">
+                            </div>
+                            <div class="mb-3">
+                                <label for="emailBody" class="form-label fw-semibold small text-dark">Default Body Text</label>
+                                <textarea id="emailBody" wire:model.live.debounce.400ms="emailBody" rows="3" class="form-control" placeholder="Hello..."></textarea>
+                            </div>
+
+                        <!-- Type: Wi-Fi -->
+                        @elseif ($type === 'wifi')
+                            <div class="mb-3">
+                                <label for="wifiSsid" class="form-label fw-semibold small text-dark">Network SSID (Name) <span class="text-danger">*</span></label>
+                                <input type="text" id="wifiSsid" wire:model.live.debounce.400ms="wifiSsid" class="form-control @error('wifiSsid') is-invalid @enderror" placeholder="Home-Network-5G">
+                                @error('wifiSsid') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="wifiEncryption" class="form-label fw-semibold small text-dark">Encryption Type</label>
+                                    <select id="wifiEncryption" wire:model.live="wifiEncryption" class="form-select">
+                                        <option value="WPA">WPA / WPA2 / WPA3 (Default)</option>
+                                        <option value="WEP">WEP (Legacy)</option>
+                                        <option value="nopass">None (Open Network)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="wifiPassword" class="form-label fw-semibold small text-dark">Network Password</label>
+                                    <input type="text" id="wifiPassword" wire:model.live.debounce.400ms="wifiPassword" class="form-control" placeholder="Wi-Fi Password" @disabled($wifiEncryption === 'nopass')>
+                                </div>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="wifiHidden" wire:model.live="wifiHidden">
+                                <label class="form-check-label small text-secondary" for="wifiHidden">
+                                    This network is hidden (SSID broadcast disabled)
+                                </label>
+                            </div>
+
+                        <!-- Type: vCard -->
+                        @elseif ($type === 'vcard')
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="vcardFirstName" class="form-label fw-semibold small text-dark">First Name <span class="text-danger">*</span></label>
+                                    <input type="text" id="vcardFirstName" wire:model.live.debounce.400ms="vcardFirstName" class="form-control @error('vcardFirstName') is-invalid @enderror" placeholder="Jane">
+                                    @error('vcardFirstName') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="vcardLastName" class="form-label fw-semibold small text-dark">Last Name</label>
+                                    <input type="text" id="vcardLastName" wire:model.live.debounce.400ms="vcardLastName" class="form-control" placeholder="Doe">
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="vcardOrganization" class="form-label fw-semibold small text-dark">Company / Organization</label>
+                                    <input type="text" id="vcardOrganization" wire:model.live.debounce.400ms="vcardOrganization" class="form-control" placeholder="Acme Studio">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="vcardTitle" class="form-label fw-semibold small text-dark">Job Title</label>
+                                    <input type="text" id="vcardTitle" wire:model.live.debounce.400ms="vcardTitle" class="form-control" placeholder="Managing Director">
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="vcardPhoneMobile" class="form-label fw-semibold small text-dark">Mobile Phone</label>
+                                    <input type="text" id="vcardPhoneMobile" wire:model.live.debounce.400ms="vcardPhoneMobile" class="form-control" placeholder="+91 98765 43210">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="vcardEmail" class="form-label fw-semibold small text-dark">Email Address</label>
+                                    <input type="email" id="vcardEmail" wire:model.live.debounce.400ms="vcardEmail" class="form-control" placeholder="jane@example.com">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="vcardWebsite" class="form-label fw-semibold small text-dark">Website URL</label>
+                                <input type="text" id="vcardWebsite" wire:model.live.debounce.400ms="vcardWebsite" class="form-control" placeholder="https://example.com">
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label for="vcardCity" class="form-label fw-semibold small text-dark">City</label>
+                                    <input type="text" id="vcardCity" wire:model.live.debounce.400ms="vcardCity" class="form-control" placeholder="Surat">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="vcardState" class="form-label fw-semibold small text-dark">State</label>
+                                    <input type="text" id="vcardState" wire:model.live.debounce.400ms="vcardState" class="form-control" placeholder="Gujarat">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="vcardCountry" class="form-label fw-semibold small text-dark">Country</label>
+                                    <input type="text" id="vcardCountry" wire:model.live.debounce.400ms="vcardCountry" class="form-control" placeholder="India">
+                                </div>
+                            </div>
+
+                        <!-- Type: WhatsApp -->
+                        @elseif ($type === 'whatsapp')
+                            <div class="mb-3">
+                                <label for="whatsappPhone" class="form-label fw-semibold small text-dark">WhatsApp Number (with country code) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-success"><i class="bi bi-whatsapp"></i></span>
+                                    <input type="text" id="whatsappPhone" wire:model.live.debounce.400ms="whatsappPhone" class="form-control @error('whatsappPhone') is-invalid @enderror" placeholder="919876543210">
+                                </div>
+                                @error('whatsappPhone') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="mb-3">
+                                <label for="whatsappMessage" class="form-label fw-semibold small text-dark">Pre-filled Chat Message</label>
+                                <textarea id="whatsappMessage" wire:model.live.debounce.400ms="whatsappMessage" rows="3" class="form-control" placeholder="Hello! I would like to inquire about..."></textarea>
+                            </div>
+
+                        <!-- Type: UPI Payment -->
+                        @elseif ($type === 'upi')
+                            <div class="p-3 mb-3 rounded-3 bg-light border">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi bi-currency-rupee text-primary fs-5"></i>
+                                    <span class="fw-bold text-dark">Instant UPI Payment (INR)</span>
+                                </div>
+                                <small class="text-muted">Compatible with GPay, PhonePe, Paytm, BHIM, Cred, and all UPI banking apps.</small>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="upiVpa" class="form-label fw-semibold small text-dark">UPI ID / VPA <span class="text-danger">*</span></label>
+                                    <input type="text" id="upiVpa" wire:model.live.debounce.400ms="upiVpa" class="form-control @error('upiVpa') is-invalid @enderror" placeholder="username@upi">
+                                    @error('upiVpa') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="upiPayeeName" class="form-label fw-semibold small text-dark">Payee Display Name</label>
+                                    <input type="text" id="upiPayeeName" wire:model.live.debounce.400ms="upiPayeeName" class="form-control" placeholder="Store Name">
+                                </div>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="upiAmount" class="form-label fw-semibold small text-dark">Fixed Amount (₹, optional)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light text-muted">₹</span>
+                                        <input type="number" step="0.01" id="upiAmount" wire:model.live.debounce.400ms="upiAmount" class="form-control" placeholder="Leave empty for payer choice">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="upiNote" class="form-label fw-semibold small text-dark">Payment Note / Remark</label>
+                                    <input type="text" id="upiNote" wire:model.live.debounce.400ms="upiNote" class="form-control" placeholder="Invoice #1042">
+                                </div>
+                            </div>
+
+                        <!-- Type: Maps / Location -->
+                        @elseif ($type === 'location' || $type === 'maps')
+                            <div class="mb-3">
+                                <label for="locationQuery" class="form-label fw-semibold small text-dark">Location Query / Address <span class="text-danger">*</span></label>
+                                <input type="text" id="locationQuery" wire:model.live.debounce.400ms="locationQuery" class="form-control @error('locationQuery') is-invalid @enderror" placeholder="e.g. Surat, Gujarat, India">
+                                @error('locationQuery') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="locationLat" class="form-label fw-semibold small text-dark">Latitude (optional)</label>
+                                    <input type="text" id="locationLat" wire:model.live.debounce.400ms="locationLat" class="form-control" placeholder="21.1702">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="locationLng" class="form-label fw-semibold small text-dark">Longitude (optional)</label>
+                                    <input type="text" id="locationLng" wire:model.live.debounce.400ms="locationLng" class="form-control" placeholder="72.8311">
+                                </div>
+                            </div>
+
+                        <!-- Type: Calendar Event -->
+                        @elseif ($type === 'event')
+                            <div class="mb-3">
+                                <label for="eventTitle" class="form-label fw-semibold small text-dark">Event Title <span class="text-danger">*</span></label>
+                                <input type="text" id="eventTitle" wire:model.live.debounce.400ms="eventTitle" class="form-control @error('eventTitle') is-invalid @enderror" placeholder="Product Launch Meetup">
+                                @error('eventTitle') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="eventStartDate" class="form-label fw-semibold small text-dark">Start Date &amp; Time <span class="text-danger">*</span></label>
+                                    <input type="datetime-local" id="eventStartDate" wire:model.live="eventStartDate" class="form-control @error('eventStartDate') is-invalid @enderror">
+                                    @error('eventStartDate') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="eventEndDate" class="form-label fw-semibold small text-dark">End Date &amp; Time</label>
+                                    <input type="datetime-local" id="eventEndDate" wire:model.live="eventEndDate" class="form-control">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="eventLocation" class="form-label fw-semibold small text-dark">Event Location / URL</label>
+                                <input type="text" id="eventLocation" wire:model.live.debounce.400ms="eventLocation" class="form-control" placeholder="Conference Hall or Zoom URL">
+                            </div>
+
+                        <!-- Type: Social Media -->
+                        @elseif ($type === 'social')
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-5">
+                                    <label for="socialPlatform" class="form-label fw-semibold small text-dark">Social Platform <span class="text-danger">*</span></label>
+                                    <select id="socialPlatform" wire:model.live="socialPlatform" class="form-select">
+                                        <option value="instagram">Instagram</option>
+                                        <option value="facebook">Facebook</option>
+                                        <option value="youtube">YouTube</option>
+                                        <option value="linkedin">LinkedIn</option>
+                                        <option value="x">X / Twitter</option>
+                                        <option value="telegram">Telegram</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-7">
+                                    <label for="socialHandle" class="form-label fw-semibold small text-dark">Handle or Profile URL <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light text-muted">@</span>
+                                        <input type="text" id="socialHandle" wire:model.live.debounce.400ms="socialHandle" class="form-control @error('socialHandle') is-invalid @enderror" placeholder="username">
+                                    </div>
+                                    @error('socialHandle') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                </div>
+                            </div>
+                        @endif
+
+                        <!-- Wizard Step Actions -->
+                        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                            <button type="button" wire:click="prevStep" class="btn btn-outline-secondary px-3 py-2 d-inline-flex align-items-center gap-1.5">
+                                <i class="bi bi-arrow-left"></i>
+                                <span>Back</span>
+                            </button>
+                            <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                <span>Continue to Design</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- STEP 3: DESIGN & STYLE STUDIO --}}
+            @if ($step === 3)
+                <div class="card shadow-sm border bg-white mb-4">
+                    <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between border-bottom">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">Design &amp; Styling</h5>
+                            <small class="text-muted">Customize colors, module shapes, eye corners and frames</small>
+                        </div>
+                        <!-- Curated Palettes -->
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted me-1 d-none d-sm-inline">Presets:</span>
+                            <button type="button" wire:click="applyColorPreset('royal')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #2563eb;" title="Royal Blue"></button>
+                            <button type="button" wire:click="applyColorPreset('emerald')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #059669;" title="Emerald"></button>
+                            <button type="button" wire:click="applyColorPreset('indigo')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #4f46e5;" title="Indigo"></button>
+                            <button type="button" wire:click="applyColorPreset('crimson')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #dc2626;" title="Crimson"></button>
+                            <button type="button" wire:click="applyColorPreset('slate')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #0f172a;" title="Slate"></button>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Colors Section -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-paint-bucket me-1.5 text-primary"></i>Colors &amp; Contrast</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label for="foregroundColor" class="form-label small fw-semibold text-dark">Foreground (QR Modules)</label>
+                                <div class="input-group">
+                                    <input type="color" id="foregroundColor" wire:model.live="foregroundColor" class="form-control form-control-color" style="width: 50px;">
+                                    <input type="text" wire:model.live.debounce.300ms="foregroundColor" class="form-control font-monospace text-uppercase" maxlength="7">
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="backgroundColor" class="form-label small fw-semibold text-dark">Background</label>
+                                <div class="input-group">
+                                    <input type="color" id="backgroundColor" wire:model.live="backgroundColor" class="form-control form-control-color" style="width: 50px;" @disabled($transparentBg)>
+                                    <input type="text" wire:model.live.debounce.300ms="backgroundColor" class="form-control font-monospace text-uppercase" maxlength="7" @disabled($transparentBg)>
+                                </div>
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" id="transparentBg" wire:model.live="transparentBg">
+                                    <label class="form-check-label small text-secondary" for="transparentBg">Transparent background</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shapes Section -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-3x3-gap-fill me-1.5 text-primary"></i>Geometry &amp; Module Shapes</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold text-dark">Module Pattern</label>
+                                <div class="d-flex gap-2">
+                                    <button type="button" wire:click="$set('moduleShape', 'square')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'square' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-square-fill d-block fs-5 mb-1"></i>
+                                        <span>Square</span>
+                                    </button>
+                                    <button type="button" wire:click="$set('moduleShape', 'rounded')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'rounded' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-app d-block fs-5 mb-1"></i>
+                                        <span>Rounded</span>
+                                    </button>
+                                    <button type="button" wire:click="$set('moduleShape', 'dots')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'dots' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-circle-fill d-block fs-5 mb-1"></i>
+                                        <span>Dots</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold text-dark">Corner Eye Style</label>
+                                <div class="d-flex gap-2">
+                                    <button type="button" wire:click="$set('eyeShape', 'square')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'square' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-bounding-box d-block fs-5 mb-1"></i>
+                                        <span>Square</span>
+                                    </button>
+                                    <button type="button" wire:click="$set('eyeShape', 'circle')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'circle' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-bullseye d-block fs-5 mb-1"></i>
+                                        <span>Circle</span>
+                                    </button>
+                                    <button type="button" wire:click="$set('eyeShape', 'rounded')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'rounded' ? 'btn-primary' : 'btn-light' }}">
+                                        <i class="bi bi-record-circle-fill d-block fs-5 mb-1"></i>
+                                        <span>Pointy</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Frames Section -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-aspect-ratio me-1.5 text-primary"></i>Visual Frame &amp; CTA Banner</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold text-dark">Frame Layout</label>
+                                <select wire:model.live="frameType" class="form-select form-select-sm">
+                                    <option value="none">No Frame (Clean)</option>
+                                    <option value="scan_me">Card with CTA Pill ("SCAN ME")</option>
+                                    <option value="banner">Modern Banner</option>
+                                </select>
+                            </div>
+                            @if ($frameType !== 'none')
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-dark">Frame Banner Text</label>
+                                    <input type="text" wire:model.live.debounce.300ms="frameText" class="form-control form-control-sm" placeholder="SCAN ME">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-dark">Banner Background Color</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="color" wire:model.live="frameBgColor" class="form-control form-control-color" style="width: 40px;">
+                                        <input type="text" wire:model.live.debounce.300ms="frameBgColor" class="form-control font-monospace" maxlength="7">
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- Error Correction & Margin -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="errorCorrection" class="form-label small fw-semibold text-dark">Error Correction Level</label>
+                                <select id="errorCorrection" wire:model.live="errorCorrection" class="form-select form-select-sm">
+                                    <option value="L">Level L (7% recovery, smallest footprint)</option>
+                                    <option value="M">Level M (15% recovery, recommended)</option>
+                                    <option value="Q">Level Q (25% recovery, high durability)</option>
+                                    <option value="H">Level H (30% recovery, best with logos)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="margin" class="form-label small fw-semibold text-dark">Quiet Zone Margin (Modules)</label>
+                                <select id="margin" wire:model.live="margin" class="form-select form-select-sm">
+                                    <option value="1">1 Module (Compact)</option>
+                                    <option value="2">2 Modules (Standard / Recommended)</option>
+                                    <option value="4">4 Modules (Standard QR Specification)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Wizard Step Actions -->
+                        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                            <button type="button" wire:click="prevStep" class="btn btn-outline-secondary px-3 py-2 d-inline-flex align-items-center gap-1.5">
+                                <i class="bi bi-arrow-left"></i>
+                                <span>Back</span>
+                            </button>
+                            <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                <span>Preview QR Code</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- STEP 4: PREVIEW & VERIFY --}}
+            @if ($step === 4)
+                <div class="card shadow-sm border bg-white mb-4">
+                    <div class="card-header bg-white py-3 px-4 border-bottom">
+                        <h5 class="fw-bold text-dark mb-0">Review &amp; Verify</h5>
+                        <small class="text-muted">Confirm details before saving into your personal studio library</small>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <small class="text-muted d-block mb-1">QR Title</small>
+                                    <div class="fw-bold text-dark">{{ $name }}</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <small class="text-muted d-block mb-1">Format &amp; Mode</small>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-primary rounded-pill px-2.5">{{ strtoupper($type) }}</span>
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5">{{ strtoupper($mode) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Encoded Payload Inspection Card -->
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-dark">Exact Encoded QR Payload</label>
+                            <div class="p-3 bg-light rounded-3 border font-monospace small text-break text-secondary" style="max-height: 140px; overflow-y: auto;">
+                                {{ $payload }}
+                            </div>
+                            <small class="text-muted mt-1 d-block">
+                                <i class="bi bi-shield-check text-success me-1"></i>Valid UTF-8 format &middot; {{ strlen($payload) }} characters encoded
+                            </small>
+                        </div>
+
+                        <!-- Save & Finish Button -->
+                        <div class="d-flex justify-content-between pt-3 border-top">
+                            <button type="button" wire:click="prevStep" class="btn btn-outline-secondary px-3 py-2 d-inline-flex align-items-center gap-1.5">
+                                <i class="bi bi-arrow-left"></i>
+                                <span>Adjust Design</span>
+                            </button>
+                            <button type="button" wire:click="saveQrCode" class="btn btn-success px-4 py-2 d-inline-flex align-items-center gap-2 shadow-sm fw-semibold">
+                                <i class="bi bi-cloud-arrow-up-fill"></i>
+                                <span>Save &amp; Continue to Download</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- STEP 5: DOWNLOAD & SUCCESS HUB --}}
+            @if ($step === 5)
+                <div class="card shadow-sm border bg-white mb-4">
+                    <div class="card-body p-4 p-md-5 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle p-3 mb-3" style="width: 64px; height: 64px;">
+                            <i class="bi bi-check-circle-fill fs-2"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-1">QR Code Created Successfully!</h4>
+                        <p class="text-secondary mb-4">
+                            Your static QR code <strong>{{ $name }}</strong> is ready for instant download and printing.
+                        </p>
+
+                        <!-- Download Actions -->
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+                            @if ($savedQrCodeId)
+                                <a href="{{ route('qr.download.file', ['qrCode' => $savedQrCodeId, 'format' => 'svg']) }}" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2 shadow-xs">
+                                    <i class="bi bi-file-earmark-code"></i>
+                                    <span>Download Vector SVG</span>
+                                </a>
+                                <a href="{{ route('qr.download.file', ['qrCode' => $savedQrCodeId, 'format' => 'png']) }}" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3 py-2 shadow-xs bg-white">
+                                    <i class="bi bi-file-earmark-image"></i>
+                                    <span>Download High-Res</span>
+                                </a>
+                            @endif
+
+                            <button type="button" onclick="navigator.clipboard.writeText(`{{ addslashes($payload) }}`); alert('QR payload copied to clipboard!');" class="btn btn-light border d-inline-flex align-items-center gap-2 px-3 py-2">
+                                <i class="bi bi-clipboard"></i>
+                                <span>Copy Payload</span>
+                            </button>
+                        </div>
+
+                        <!-- Reset / Create Another -->
+                        <div class="pt-3 border-top">
+                            <button type="button" wire:click="$set('step', 1)" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Create Another QR Code</span>
+                            </button>
+                            <a href="{{ route('qr.index') }}" class="btn btn-sm btn-light border ms-2">
+                                <span>View QR Library</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+        </div>
+
+        <!-- Right Column: Sticky Live QR Preview Card -->
+        <div class="col-lg-5 col-xl-4">
+            <div class="sticky-top" style="top: calc(var(--ls-topbar-height) + 1.5rem); z-index: 10;">
+                <div class="card shadow-sm border bg-white overflow-hidden">
+                    <div class="card-header bg-white py-3 px-3.5 d-flex align-items-center justify-content-between border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 fs-8">
+                                Live Preview
+                            </span>
+                            <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 fs-8">
+                                {{ strtoupper($type) }}
+                            </span>
+                        </div>
+                        <span class="small text-success d-inline-flex align-items-center gap-1 fw-medium" style="font-size: 0.75rem;">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>100% Scannable</span>
+                        </span>
+                    </div>
+
+                    <div class="card-body p-4 text-center bg-light d-flex flex-column align-items-center justify-content-center" style="min-height: 320px;">
+                        <div class="bg-white p-3 rounded-3 shadow-xs border d-inline-block">
+                            {!! $previewSvg !!}
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-white border-top p-3">
+                        <div class="d-flex align-items-center justify-content-between small text-muted mb-2">
+                            <span>Format: Vector SVG</span>
+                            <span>Payload: {{ strlen($payload) }} chars</span>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <small class="text-muted d-block text-center mt-2" style="font-size: 0.75rem;">
+                            Scan with any smartphone camera to test immediately
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

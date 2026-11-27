@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
+use App\Http\Controllers\QRStudioController;
 use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
 
     // QR Codes & UTM Builder
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
+    Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
+    Route::get('/qr/{qrCode}/download-file/{format?}', [QRStudioController::class, 'downloadFile'])->name('qr.download.file');
     Route::get('/qr/{link}/preview', [QRCodeController::class, 'preview'])->name('qr.preview');
     Route::get('/qr/{link}/download', [QRCodeController::class, 'download'])->name('qr.download');
 

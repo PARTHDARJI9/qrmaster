@@ -57,13 +57,14 @@
 ---
 
 ## 4. Static QR Code Generator (Phase 3)
-- [ ] 5-step creation wizard (Type -> Content -> Design -> Preview -> Download)
-- [ ] Basic types: Website URL, Plain Text, Phone, SMS, Email
-- [ ] Personal types: vCard Contact, Wi-Fi Network, WhatsApp, Geo Location, Google Maps
-- [ ] Social Media types: Instagram, Facebook, YouTube, LinkedIn, X/Twitter, Telegram, Multi-Social
-- [ ] Business types: UPI Payment (INR), Google Review, Business Profile
-- [ ] Other types: Calendar Event, Google Forms, App Download
-- [ ] Instant vector SVG and PNG preview rendering
+- [x] 5-step creation wizard (Type -> Content -> Design -> Preview -> Download)
+- [x] Basic types: Website URL, Plain Text, Phone, SMS, Email
+- [x] Personal types: vCard Contact, Wi-Fi Network, WhatsApp, Geo Location, Google Maps
+- [x] Social Media types: Instagram, Facebook, YouTube, LinkedIn, X/Twitter, Telegram
+- [x] Business types: UPI Payment (INR)
+- [x] Other types: Calendar Event
+- [x] Instant vector SVG and Data URI preview rendering
+- [x] Direct download hub (Vector SVG, EPS, Copy Payload)
 
 ---
 

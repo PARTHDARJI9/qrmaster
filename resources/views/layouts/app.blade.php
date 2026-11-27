@@ -50,12 +50,16 @@
                 </a>
 
                 <div class="ls-nav-section-title">Link Management</div>
+                <a href="{{ route('qr.create') }}" class="ls-nav-link {{ request()->routeIs('qr.create') ? 'active' : '' }}">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Create QR</span>
+                </a>
                 <a href="{{ Route::has('links.index') ? route('links.index') : url('/links') }}" class="ls-nav-link {{ request()->is('links') ? 'active' : '' }}">
                     <i class="bi bi-link-45deg"></i>
                     <span>All Links</span>
                 </a>
                 <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="ls-nav-link {{ request()->is('links/create') ? 'active' : '' }}">
-                    <i class="bi bi-plus-circle"></i>
+                    <i class="bi bi-link"></i>
                     <span>Create Link</span>
                 </a>
 
@@ -138,7 +142,7 @@
                         <span>System Healthy</span>
                     </a>
 
-                    <a href="{{ Route::has('links.create') ? route('links.create') : url('/links/create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-xs">
+                    <a href="{{ route('qr.create') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-xs">
                         <i class="bi bi-plus-lg"></i>
                         <span>Create QR</span>
                         <span class="d-none">New Link</span>

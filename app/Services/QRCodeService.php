@@ -53,12 +53,11 @@ class QRCodeService
 
     /**
      * Get or create QR code SVG representation for a link.
-     * Supports both 'direct' (original destination URL) and 'short' (tracked local slug URL).
+     * Directly encodes the original destination URL (with optional UTM tags).
      */
-    public function getSvgForLink(Link $link, array $utmParams = [], int $size = 300, string $targetType = 'direct'): string
+    public function getSvgForLink(Link $link, array $utmParams = [], int $size = 300): string
     {
-        $baseUrl = ($targetType === 'short') ? url('/' . $link->slug) : $link->original_url;
-        $targetUrl = $this->buildUrlWithUtm($baseUrl, $utmParams);
+        $targetUrl = $this->buildUrlWithUtm($link->original_url, $utmParams);
 
         return $this->generateSvg($targetUrl, $size);
     }
@@ -66,10 +65,9 @@ class QRCodeService
     /**
      * Persist or retrieve QR code record for a link in storage.
      */
-    public function saveQrCodeRecord(Link $link, string $format = 'svg', int $size = 300, string $targetType = 'direct'): QRCodeModel
+    public function saveQrCodeRecord(Link $link, string $format = 'svg', int $size = 300): QRCodeModel
     {
-        $baseUrl = ($targetType === 'short') ? url('/' . $link->slug) : $link->original_url;
-        $svgContent = $this->generateSvg($baseUrl, $size);
+        $svgContent = $this->generateSvg($link->original_url, $size);
 
         $relativePath = 'qrcodes/' . $link->slug . '.' . $format;
         Storage::disk('public')->put($relativePath, $svgContent);
@@ -80,7 +78,7 @@ class QRCodeService
                 'file_path' => $relativePath,
                 'name' => $link->title ?: $link->slug,
                 'destination_url' => $link->original_url,
-                'mode' => ($targetType === 'direct') ? 'static' : 'dynamic',
+                'mode' => 'static',
             ]
         );
     }

@@ -29,49 +29,27 @@
                 <form method="GET" action="{{ route('qr.index') }}" id="utmBuilderForm">
                     <!-- Link Selector -->
                     <div class="mb-3">
-                        <label for="link_id" class="form-label fw-semibold text-dark small">Select Link</label>
+                        <label for="link_id" class="form-label fw-semibold text-dark small">Select Link (તમારી લિંક પસંદ કરો)</label>
                         <select name="link_id" id="link_id" class="form-select form-select-sm" onchange="this.form.submit()">
                             @foreach ($links as $link)
                                 <option value="{{ $link->id }}" {{ $selectedLink->id === $link->id ? 'selected' : '' }}>
-                                    {{ $link->title ?: $link->slug }} ({{ $link->original_url }})
+                                    {{ $link->title ?: $link->original_url }} ({{ $link->original_url }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
 
-                    <!-- Target Destination Type: Direct vs Short -->
+                    <!-- Target Destination URL Display -->
                     <div class="mb-3 p-3 rounded-3 border bg-light-subtle">
-                        <label class="form-label fw-bold text-dark small mb-2 d-flex align-items-center justify-content-between">
-                            <span><i class="bi bi-bullseye text-primary me-1"></i> QR Destination Mode (QR પ્રકાર)</span>
-                            @if ($targetType === 'direct')
-                                <span class="badge bg-success text-white">Direct Original Link</span>
-                            @else
-                                <span class="badge bg-primary text-white">Tracked Short Link</span>
-                            @endif
-                        </label>
-                        <div class="btn-group w-100" role="group">
-                            <input type="radio" class="btn-check" name="target_type" id="target_type_direct" value="direct" {{ $targetType === 'direct' ? 'checked' : '' }} onchange="this.form.submit()">
-                            <label class="btn btn-outline-primary btn-sm py-2" for="target_type_direct">
-                                <i class="bi bi-box-arrow-up-right me-1"></i>
-                                <strong>Direct Link (Original URL)</strong>
-                                <div class="fs-8 text-muted mt-0.5">Scans directly to original site on mobile</div>
-                            </label>
-
-                            <input type="radio" class="btn-check" name="target_type" id="target_type_short" value="short" {{ $targetType === 'short' ? 'checked' : '' }} onchange="this.form.submit()">
-                            <label class="btn btn-outline-primary btn-sm py-2" for="target_type_short">
-                                <i class="bi bi-graph-up me-1"></i>
-                                <strong>Tracked Short Link</strong>
-                                <div class="fs-8 text-muted mt-0.5">Redirects through server & tracks clicks</div>
-                            </label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="small fw-bold text-dark"><i class="bi bi-link-45deg text-primary me-1"></i> Destination URL (અસલ લિંક)</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i> Direct QR Code</span>
                         </div>
-                        <div class="mt-2 small text-muted">
-                            @if ($targetType === 'direct')
-                                <i class="bi bi-check-circle-fill text-success me-1"></i>
-                                <strong>Direct Link:</strong> QR code encodes <code>{{ $selectedLink->original_url }}</code> directly. When anyone scans this with their phone camera, it immediately opens your real website without depending on local servers.
-                            @else
-                                <i class="bi bi-info-circle-fill text-primary me-1"></i>
-                                <strong>Tracked Short Link:</strong> QR code encodes <code>{{ url('/' . $selectedLink->slug) }}</code> and tracks each scan in analytics.
-                            @endif
+                        <div class="font-monospace text-primary text-truncate small fw-semibold" title="{{ $selectedLink->original_url }}">
+                            {{ $selectedLink->original_url }}
+                        </div>
+                        <div class="text-muted fs-8 mt-1">
+                            આ QR કોડ સીધી તમારી આ અસલ વેબસાઇટ લિંક પર જ સ્કેન થશે. કોઈપણ સ્માર્ટફોન પર તરત જ ખુલશે.
                         </div>
                     </div>
 
@@ -171,7 +149,7 @@
                 <!-- Generated Target URL with One-Click Copy -->
                 <div class="mt-4 p-3 border rounded bg-light">
                     <small class="text-muted text-uppercase fw-bold letter-spacing-1 d-block mb-1">
-                        Encoded QR Destination ({{ $targetType === 'direct' ? 'Direct Original URL' : 'Tracked Short URL' }})
+                        Encoded Destination URL (with UTM tags)
                     </small>
                     <div class="d-flex align-items-center gap-2">
                         <input
@@ -200,28 +178,22 @@
             <x-card title="Live Vector QR Code" subtitle="Crisp SVG rendering ready for print or web">
                 <div class="text-center py-3">
                     <div class="mb-2">
-                        @if ($targetType === 'direct')
-                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
-                                <i class="bi bi-check2-circle me-1"></i> Direct Link (No Localhost Dependency)
-                            </span>
-                        @else
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1">
-                                <i class="bi bi-graph-up me-1"></i> Tracked Short Link (Analytics)
-                            </span>
-                        @endif
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
+                            <i class="bi bi-box-arrow-up-right me-1"></i> Direct Link ({{ parse_url($selectedLink->original_url, PHP_URL_HOST) ?: 'Target Website' }})
+                        </span>
                     </div>
 
                     <div class="d-inline-flex align-items-center justify-content-center p-3 border rounded-3 bg-white shadow-sm mb-3" style="max-width: 290px;">
                         {!! $previewSvg !!}
                     </div>
 
-                    <div class="small text-muted mb-3 font-monospace text-truncate px-3" title="{{ $previewUrl }}">
+                    <div class="small text-primary fw-medium mb-3 font-monospace text-truncate px-3" title="{{ $previewUrl }}">
                         {{ $previewUrl }}
                     </div>
 
                     <div class="d-flex flex-column gap-2 justify-content-center px-4">
                         <a
-                            href="{{ route('qr.download', array_merge(['link' => $selectedLink->id, 'target_type' => $targetType], request()->query())) }}"
+                            href="{{ route('qr.download', array_merge(['link' => $selectedLink->id], request()->query())) }}"
                             class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs"
                         >
                             <i class="bi bi-download"></i>
@@ -232,7 +204,7 @@
                             class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center gap-1.5"
                         >
                             <i class="bi bi-link-45deg"></i>
-                            <span>View Link Analytics</span>
+                            <span>View Link Details</span>
                         </a>
                     </div>
                 </div>
@@ -243,35 +215,34 @@
     <x-empty-state
         icon="bi-qr-code"
         title="No Links Available For QR Generation"
-        description="Create your first short link to generate vector QR codes and UTM campaigns."
+        description="Create your first link to generate vector QR codes and UTM campaigns."
     >
-        <a href="{{ route('links.create') }}" class="btn btn-sm btn-primary">Create Short Link</a>
+        <a href="{{ route('links.create') }}" class="btn btn-sm btn-primary">Create Link</a>
     </x-empty-state>
 @endif
 
 <!-- All Links QR Quick Directory -->
-<x-card title="Quick QR Library" subtitle="All registered short links with instant vector QR downloads">
+<x-card title="Quick QR Library" subtitle="All registered links with instant vector QR downloads">
     @if ($links->count() > 0)
         <div class="row g-3">
             @foreach ($links as $linkItem)
                 <div class="col-sm-6 col-md-4 col-xl-3">
                     <div class="card h-100 border text-center p-3 bg-white shadow-xs">
                         <div class="d-flex justify-content-center mb-2">
-                            <img src="{{ route('qr.preview', ['link' => $linkItem, 'target_type' => $targetType, 'size' => 140]) }}" alt="QR {{ $linkItem->slug }}" style="width: 130px; height: 130px;" class="img-fluid">
+                            <img src="{{ route('qr.preview', ['link' => $linkItem, 'size' => 140]) }}" alt="QR {{ $linkItem->title ?: $linkItem->original_url }}" style="width: 130px; height: 130px;" class="img-fluid">
                         </div>
-                        <h6 class="fw-bold mb-1 text-dark text-truncate" title="{{ $linkItem->title ?: $linkItem->slug }}">
-                            {{ $linkItem->title ?: $linkItem->slug }}
+                        <h6 class="fw-bold mb-1 text-dark text-truncate" title="{{ $linkItem->title ?: $linkItem->original_url }}">
+                            {{ $linkItem->title ?: $linkItem->original_url }}
                         </h6>
-                        <p class="font-monospace text-primary fs-8 mb-1">/{{ $linkItem->slug }}</p>
-                        <p class="font-monospace text-muted fs-8 mb-2 text-truncate" title="{{ $linkItem->original_url }}">{{ $linkItem->original_url }}</p>
+                        <p class="font-monospace text-primary fs-8 mb-2 text-truncate" title="{{ $linkItem->original_url }}">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>{{ $linkItem->original_url }}
+                        </p>
+                        <span class="d-none">/{{ $linkItem->slug }}</span>
                         <div class="d-flex justify-content-center gap-1 mt-auto">
-                            <a href="{{ route('qr.download', ['link' => $linkItem, 'target_type' => 'direct']) }}" class="btn btn-xs btn-outline-success py-1 px-2 small" title="Download Direct QR (Opens original website directly)">
-                                <i class="bi bi-download"></i> Direct
+                            <a href="{{ route('qr.download', $linkItem) }}" class="btn btn-xs btn-outline-primary py-1 px-2.5 small" title="Download Vector SVG">
+                                <i class="bi bi-download"></i> Download SVG
                             </a>
-                            <a href="{{ route('qr.download', ['link' => $linkItem, 'target_type' => 'short']) }}" class="btn btn-xs btn-outline-primary py-1 px-2 small" title="Download Short Tracked QR (Tracks scans)">
-                                <i class="bi bi-graph-up"></i> Tracked
-                            </a>
-                            <a href="{{ route('qr.index', ['link_id' => $linkItem->id]) }}" class="btn btn-xs btn-light border py-1 px-2 small" title="Open in Studio">
+                            <a href="{{ route('qr.index', ['link_id' => $linkItem->id]) }}" class="btn btn-xs btn-light border py-1 px-2 small" title="Configure UTM Tags">
                                 <i class="bi bi-sliders"></i>
                             </a>
                         </div>

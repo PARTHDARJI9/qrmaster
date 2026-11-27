@@ -7,13 +7,18 @@ use App\Models\QRCodeContent;
 use App\Models\QRDesign;
 use App\Services\QR\QRGeneratorService;
 use App\Services\QR\QRPayloadBuilder;
+use App\Services\QR\QRScannabilityAnalyzer;
+use App\Services\QR\QRTemplateManager;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class CreateQrWizard extends Component
 {
+    use WithFileUploads;
     /**
      * Active wizard step (1 to 5).
      */
@@ -119,10 +124,23 @@ class CreateQrWizard extends Component
     public string $errorCorrection = 'M'; // L, M, Q, H
     public int $margin = 2;
     public int $size = 300;
-    public string $frameType = 'none'; // none, scan_me, banner
+    public string $frameType = 'none'; // none, scan_me, banner, card, top_banner
     public string $frameText = 'SCAN ME';
     public string $frameColor = '#ffffff';
     public string $frameBgColor = '#2563eb';
+    public string $frameFont = 'Inter, -apple-system, sans-serif';
+
+    // Logo embedding
+    public $logoFile = null;
+    public ?string $logoPath = null;
+    public int $logoSizePercent = 20;
+
+    // Preview mode: 'canvas', 'desktop', 'print'
+    public string $previewMode = 'canvas';
+
+    // Template management
+    public string $saveTemplateName = '';
+    public string $saveTemplateDesc = '';
 
     // --------------------------------------------------
     // Persisted State (Step 5)
@@ -187,42 +205,168 @@ class CreateQrWizard extends Component
     }
 
     /**
+     * Handle logo file upload and auto-upgrade error correction to H.
+     */
+    public function updatedLogoFile(): void
+    {
+        $this->validate([
+            'logoFile' => 'image|max:2048', // 2MB max
+        ]);
+
+        $disk = config('qrmaster.storage.disk', 'public');
+        $path = $this->logoFile->store('qrmaster/logos', $disk);
+
+        $this->logoPath = $path;
+        $this->errorCorrection = 'H'; // High 30% error correction required with center logo
+    }
+
+    /**
+     * Remove center logo.
+     */
+    public function removeLogo(): void
+    {
+        $this->logoFile = null;
+        $this->logoPath = null;
+    }
+
+    /**
+     * Apply a designer curated color preset or full template preset.
+     */
+    public function applyPreset(string $presetKey): void
+    {
+        $manager = app(QRTemplateManager::class);
+        $presets = $manager->getPresets();
+
+        if (isset($presets[$presetKey])) {
+            $config = $presets[$presetKey];
+            $this->foregroundColor = $config['foreground_color'] ?? $this->foregroundColor;
+            $this->backgroundColor = $config['background_color'] ?? $this->backgroundColor;
+            $this->transparentBg = (bool) ($config['transparent_bg'] ?? false);
+            $this->moduleShape = $config['module_shape'] ?? $this->moduleShape;
+            $this->eyeShape = $config['eye_shape'] ?? $this->eyeShape;
+            $this->eyeColor = $config['eye_color'] ?? $this->eyeColor;
+            $this->frameType = $config['frame_type'] ?? $this->frameType;
+            $this->frameText = $config['frame_text'] ?? $this->frameText;
+            $this->frameColor = $config['frame_color'] ?? $this->frameColor;
+            $this->frameBgColor = $config['frame_bg_color'] ?? $this->frameBgColor;
+            $this->errorCorrection = $config['error_correction'] ?? $this->errorCorrection;
+            $this->margin = (int) ($config['margin'] ?? $this->margin);
+        }
+    }
+
+    /**
+     * Apply a saved custom user template.
+     */
+    public function applyUserTemplate(int $templateId): void
+    {
+        $manager = app(QRTemplateManager::class);
+        $template = $manager->findTemplate($templateId);
+
+        if ($template && is_array($template->design_config)) {
+            $config = $template->design_config;
+            $this->foregroundColor = $config['foreground_color'] ?? $this->foregroundColor;
+            $this->backgroundColor = $config['background_color'] ?? $this->backgroundColor;
+            $this->transparentBg = (bool) ($config['transparent_bg'] ?? false);
+            $this->moduleShape = $config['module_shape'] ?? $this->moduleShape;
+            $this->eyeShape = $config['eye_shape'] ?? $this->eyeShape;
+            $this->eyeColor = $config['eye_color'] ?? $this->eyeColor;
+            $this->frameType = $config['frame_type'] ?? $this->frameType;
+            $this->frameText = $config['frame_text'] ?? $this->frameText;
+            $this->frameColor = $config['frame_color'] ?? $this->frameColor;
+            $this->frameBgColor = $config['frame_bg_color'] ?? $this->frameBgColor;
+            $this->errorCorrection = $config['error_correction'] ?? $this->errorCorrection;
+            $this->margin = (int) ($config['margin'] ?? $this->margin);
+        }
+    }
+
+    /**
+     * Save the active design configuration as a new reusable template.
+     */
+    public function saveAsTemplate(): void
+    {
+        $this->validate([
+            'saveTemplateName' => 'required|string|max:100',
+            'saveTemplateDesc' => 'nullable|string|max:255',
+        ]);
+
+        $config = [
+            'foreground_color' => $this->foregroundColor,
+            'background_color' => $this->backgroundColor,
+            'transparent_bg' => $this->transparentBg,
+            'module_shape' => $this->moduleShape,
+            'eye_shape' => $this->eyeShape,
+            'eye_color' => $this->eyeColor,
+            'frame_type' => $this->frameType,
+            'frame_text' => $this->frameText,
+            'frame_color' => $this->frameColor,
+            'frame_bg_color' => $this->frameBgColor,
+            'error_correction' => $this->errorCorrection,
+            'margin' => $this->margin,
+            'logo_size_percent' => $this->logoSizePercent,
+        ];
+
+        $manager = app(QRTemplateManager::class);
+        $manager->saveTemplate($this->saveTemplateName, $config, $this->saveTemplateDesc);
+
+        $this->saveTemplateName = '';
+        $this->saveTemplateDesc = '';
+
+        session()->flash('template_success', 'Template saved to library!');
+    }
+
+    /**
+     * Delete a saved custom user template.
+     */
+    public function deleteUserTemplate(int $templateId): void
+    {
+        $manager = app(QRTemplateManager::class);
+        $manager->deleteTemplate($templateId);
+    }
+
+    /**
+     * Reset design back to clean standard defaults.
+     */
+    public function resetDesign(): void
+    {
+        $this->foregroundColor = '#1e293b';
+        $this->backgroundColor = '#ffffff';
+        $this->transparentBg = false;
+        $this->moduleShape = 'square';
+        $this->eyeShape = 'square';
+        $this->eyeColor = '';
+        $this->errorCorrection = 'M';
+        $this->margin = 2;
+        $this->frameType = 'none';
+        $this->frameText = 'SCAN ME';
+        $this->frameColor = '#ffffff';
+        $this->frameBgColor = '#2563eb';
+        $this->frameFont = 'Inter, -apple-system, sans-serif';
+        $this->logoFile = null;
+        $this->logoPath = null;
+        $this->logoSizePercent = 20;
+    }
+
+    /**
      * Apply a designer curated color preset.
      */
     public function applyColorPreset(string $preset): void
     {
-        match ($preset) {
-            'royal' => [
-                $this->foregroundColor = '#2563eb',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#2563eb',
-            ],
-            'emerald' => [
-                $this->foregroundColor = '#059669',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#059669',
-            ],
-            'indigo' => [
-                $this->foregroundColor = '#4f46e5',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#4f46e5',
-            ],
-            'crimson' => [
-                $this->foregroundColor = '#dc2626',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#dc2626',
-            ],
-            'slate' => [
-                $this->foregroundColor = '#0f172a',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#0f172a',
-            ],
-            default => [
-                $this->foregroundColor = '#1e293b',
-                $this->backgroundColor = '#ffffff',
-                $this->frameBgColor = '#2563eb',
-            ],
+        if ($preset === 'royal') {
+            $this->foregroundColor = '#2563eb';
+            $this->backgroundColor = '#ffffff';
+            $this->frameBgColor = '#2563eb';
+            return;
+        }
+
+        $alias = match ($preset) {
+            'emerald' => 'emerald_business',
+            'indigo' => 'royal_indigo',
+            'crimson' => 'ruby_social',
+            'slate' => 'modern_slate',
+            default => $preset,
         };
+
+        $this->applyPreset($alias);
     }
 
     /**
@@ -343,6 +487,9 @@ class CreateQrWizard extends Component
             'frame_text' => $this->frameText,
             'frame_color' => $this->frameColor,
             'frame_bg_color' => $this->frameBgColor,
+            'frame_font' => $this->frameFont,
+            'logo_path' => $this->logoPath,
+            'logo_size_percent' => $this->logoSizePercent,
         ];
 
         try {
@@ -350,6 +497,46 @@ class CreateQrWizard extends Component
         } catch (\Throwable $e) {
             return '<svg width="280" height="280" viewBox="0 0 280 280"><rect width="280" height="280" fill="#f8fafc"/><text x="140" y="140" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="14">Configuring QR...</text></svg>';
         }
+    }
+
+    /**
+     * Real-time computed property returning scannability metrics and warnings.
+     *
+     * @return array<string, mixed>
+     */
+    public function getScannabilityProperty(): array
+    {
+        $analyzer = app(QRScannabilityAnalyzer::class);
+
+        return $analyzer->analyze([
+            'foreground_color' => $this->foregroundColor,
+            'background_color' => $this->backgroundColor,
+            'transparent_bg' => $this->transparentBg,
+            'margin' => $this->margin,
+            'error_correction' => $this->errorCorrection,
+            'has_logo' => ! empty($this->logoPath),
+            'logo_size_percent' => $this->logoSizePercent,
+            'module_shape' => $this->moduleShape,
+            'eye_shape' => $this->eyeShape,
+        ]);
+    }
+
+    /**
+     * Get designer curated presets.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getPresetsProperty(): array
+    {
+        return app(QRTemplateManager::class)->getPresets();
+    }
+
+    /**
+     * Get user-saved custom templates.
+     */
+    public function getUserTemplatesProperty(): Collection
+    {
+        return app(QRTemplateManager::class)->getUserTemplates();
     }
 
     /**
@@ -375,6 +562,9 @@ class CreateQrWizard extends Component
             'frame_text' => $this->frameText,
             'frame_color' => $this->frameColor,
             'frame_bg_color' => $this->frameBgColor,
+            'frame_font' => $this->frameFont,
+            'logo_path' => $this->logoPath,
+            'logo_size_percent' => $this->logoSizePercent,
             'error_correction' => $this->errorCorrection,
             'margin' => $this->margin,
         ]);
@@ -476,6 +666,9 @@ class CreateQrWizard extends Component
         return view('livewire.qr.create-qr-wizard', [
             'previewSvg' => $this->previewSvg,
             'payload' => $this->payload,
+            'scannability' => $this->scannability,
+            'presets' => $this->presets,
+            'userTemplates' => $this->userTemplates,
         ]);
     }
 }

@@ -510,37 +510,98 @@
             {{-- STEP 3: DESIGN & STYLE STUDIO --}}
             @if ($step === 3)
                 <div class="card shadow-sm border bg-white mb-4">
-                    <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between border-bottom">
+                    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
                         <div>
-                            <h5 class="fw-bold text-dark mb-0">Design &amp; Styling</h5>
-                            <small class="text-muted">Customize colors, module shapes, eye corners and frames</small>
+                            <h5 class="fw-bold text-dark mb-0">Design Studio &amp; Customization</h5>
+                            <small class="text-muted">Personalize colors, module geometry, center logo, frames and typography</small>
                         </div>
-                        <!-- Curated Palettes -->
-                        <div class="d-flex align-items-center gap-1">
-                            <span class="small text-muted me-1 d-none d-sm-inline">Presets:</span>
-                            <button type="button" wire:click="applyColorPreset('royal')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #2563eb;" title="Royal Blue"></button>
-                            <button type="button" wire:click="applyColorPreset('emerald')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #059669;" title="Emerald"></button>
-                            <button type="button" wire:click="applyColorPreset('indigo')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #4f46e5;" title="Indigo"></button>
-                            <button type="button" wire:click="applyColorPreset('crimson')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #dc2626;" title="Crimson"></button>
-                            <button type="button" wire:click="applyColorPreset('slate')" class="btn btn-sm p-1 rounded-circle border" style="width: 22px; height: 22px; background: #0f172a;" title="Slate"></button>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" wire:click="resetDesign" class="btn btn-xs btn-outline-secondary py-1 px-2.5 d-inline-flex align-items-center gap-1" title="Reset all design attributes to default">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                                <span>Reset Design</span>
+                            </button>
                         </div>
                     </div>
 
                     <div class="card-body p-4">
-                        <!-- Colors Section -->
-                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-paint-bucket me-1.5 text-primary"></i>Colors &amp; Contrast</h6>
+                        <!-- Presets & Saved Templates Bar -->
+                        <div class="mb-4 p-3 bg-light rounded-3 border">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                <span class="small fw-bold text-dark"><i class="bi bi-palette-fill text-primary me-1"></i>Curated Design Presets</span>
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0.5 px-2" data-bs-toggle="collapse" data-bs-target="#saveTemplateBox">
+                                    <i class="bi bi-bookmark-plus me-1"></i>Save as Template
+                                </button>
+                            </div>
+                            
+                            <!-- Preset Buttons -->
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                @foreach ($presets as $key => $preset)
+                                    <button
+                                        type="button"
+                                        wire:click="applyPreset('{{ $key }}')"
+                                        class="btn btn-sm btn-white border shadow-xs d-inline-flex align-items-center gap-1.5 py-1 px-2.5 rounded-pill"
+                                    >
+                                        <span class="rounded-circle d-inline-block" style="width: 12px; height: 12px; background: {{ $preset['foreground_color'] }};"></span>
+                                        <span class="fs-8 fw-semibold">{{ $preset['name'] }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            <!-- User Saved Templates (if any) -->
+                            @if ($userTemplates->count() > 0)
+                                <div class="mt-2 pt-2 border-top">
+                                    <small class="text-muted fw-semibold d-block mb-1 fs-8">My Saved Templates:</small>
+                                    <div class="d-flex flex-wrap gap-1.5">
+                                        @foreach ($userTemplates as $tpl)
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <button type="button" wire:click="applyUserTemplate({{ $tpl->id }})" class="btn btn-xs btn-outline-dark py-0.5 px-2">
+                                                    {{ $tpl->name }}
+                                                </button>
+                                                <button type="button" wire:click="deleteUserTemplate({{ $tpl->id }})" class="btn btn-xs btn-outline-danger py-0.5 px-1.5" title="Delete template">
+                                                    &times;
+                                                </button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+
+                            <!-- Save Template Inline Box -->
+                            <div class="collapse mt-3" id="saveTemplateBox" wire:ignore.self>
+                                <div class="p-3 bg-white rounded-3 border">
+                                    <h6 class="fs-8 fw-bold text-dark mb-2">Save Active Configuration as Reusable Template</h6>
+                                    <div class="row g-2">
+                                        <div class="col-sm-5">
+                                            <input type="text" wire:model="saveTemplateName" class="form-control form-control-sm" placeholder="Template Name (e.g. Dark Minimal)">
+                                        </div>
+                                        <div class="col-sm-5">
+                                            <input type="text" wire:model="saveTemplateDesc" class="form-control form-control-sm" placeholder="Description (optional)">
+                                        </div>
+                                        <div class="col-sm-2">
+                                            <button type="button" wire:click="saveAsTemplate" class="btn btn-sm btn-primary w-100">Save</button>
+                                        </div>
+                                    </div>
+                                    @if (session()->has('template_success'))
+                                        <div class="text-success small mt-1 fs-8"><i class="bi bi-check-lg me-1"></i>{{ session('template_success') }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. Colors & Contrast -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-paint-bucket me-1.5 text-primary"></i>1. Colors &amp; Contrast</h6>
                         <div class="row g-3 mb-4">
-                            <div class="col-sm-6">
-                                <label for="foregroundColor" class="form-label small fw-semibold text-dark">Foreground (QR Modules)</label>
+                            <div class="col-sm-4">
+                                <label for="foregroundColor" class="form-label small fw-semibold text-dark">Foreground (Modules)</label>
                                 <div class="input-group">
-                                    <input type="color" id="foregroundColor" wire:model.live="foregroundColor" class="form-control form-control-color" style="width: 50px;">
+                                    <input type="color" id="foregroundColor" wire:model.live="foregroundColor" class="form-control form-control-color" style="width: 48px;">
                                     <input type="text" wire:model.live.debounce.300ms="foregroundColor" class="form-control font-monospace text-uppercase" maxlength="7">
                                 </div>
                             </div>
-                            <div class="col-sm-6">
+                            <div class="col-sm-4">
                                 <label for="backgroundColor" class="form-label small fw-semibold text-dark">Background</label>
                                 <div class="input-group">
-                                    <input type="color" id="backgroundColor" wire:model.live="backgroundColor" class="form-control form-control-color" style="width: 50px;" @disabled($transparentBg)>
+                                    <input type="color" id="backgroundColor" wire:model.live="backgroundColor" class="form-control form-control-color" style="width: 48px;" @disabled($transparentBg)>
                                     <input type="text" wire:model.live.debounce.300ms="backgroundColor" class="form-control font-monospace text-uppercase" maxlength="7" @disabled($transparentBg)>
                                 </div>
                                 <div class="form-check mt-1">
@@ -548,10 +609,18 @@
                                     <label class="form-check-label small text-secondary" for="transparentBg">Transparent background</label>
                                 </div>
                             </div>
+                            <div class="col-sm-4">
+                                <label for="eyeColor" class="form-label small fw-semibold text-dark">Corner Eyes Color (Optional)</label>
+                                <div class="input-group">
+                                    <input type="color" id="eyeColor" wire:model.live="eyeColor" class="form-control form-control-color" style="width: 48px;">
+                                    <input type="text" wire:model.live.debounce.300ms="eyeColor" class="form-control font-monospace text-uppercase" placeholder="Same as module" maxlength="7">
+                                </div>
+                                <span class="fs-8 text-muted mt-1 d-block">Leave blank to match foreground</span>
+                            </div>
                         </div>
 
-                        <!-- Shapes Section -->
-                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-3x3-gap-fill me-1.5 text-primary"></i>Geometry &amp; Module Shapes</h6>
+                        <!-- 2. Shapes & Geometry -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-3x3-gap-fill me-1.5 text-primary"></i>2. Geometry &amp; Module Shapes</h6>
                         <div class="row g-3 mb-4">
                             <div class="col-sm-6">
                                 <label class="form-label small fw-semibold text-dark">Module Pattern</label>
@@ -589,49 +658,112 @@
                             </div>
                         </div>
 
-                        <!-- Frames Section -->
-                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-aspect-ratio me-1.5 text-primary"></i>Visual Frame &amp; CTA Banner</h6>
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-4">
-                                <label class="form-label small fw-semibold text-dark">Frame Layout</label>
-                                <select wire:model.live="frameType" class="form-select form-select-sm">
-                                    <option value="none">No Frame (Clean)</option>
-                                    <option value="scan_me">Card with CTA Pill ("SCAN ME")</option>
-                                    <option value="banner">Modern Banner</option>
-                                </select>
-                            </div>
-                            @if ($frameType !== 'none')
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold text-dark">Frame Banner Text</label>
-                                    <input type="text" wire:model.live.debounce.300ms="frameText" class="form-control form-control-sm" placeholder="SCAN ME">
+                        <!-- 3. Center Logo Placement -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-image me-1.5 text-primary"></i>3. Center Logo Placement</h6>
+                        <div class="p-3 bg-light rounded-3 border mb-4">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Upload Brand Logo</label>
+                                    <input type="file" wire:model="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="form-control form-control-sm">
+                                    <div wire:loading wire:target="logoFile" class="text-primary small mt-1">
+                                        <span class="spinner-border spinner-border-sm me-1"></span>Uploading logo...
+                                    </div>
+                                    <small class="text-muted fs-8 d-block mt-1">
+                                        Supports PNG, JPG, SVG, WebP (Max 2MB). Automatically upgrades Error Correction to Level H (30%).
+                                    </small>
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold text-dark">Banner Background Color</label>
-                                    <div class="input-group input-group-sm">
-                                        <input type="color" wire:model.live="frameBgColor" class="form-control form-control-color" style="width: 40px;">
-                                        <input type="text" wire:model.live.debounce.300ms="frameBgColor" class="form-control font-monospace" maxlength="7">
+                                <div class="col-md-5">
+                                    @if ($logoPath)
+                                        <div class="d-flex align-items-center gap-2 p-2 bg-white rounded-3 border">
+                                            <img src="{{ Storage::disk(config('qrmaster.storage.disk', 'public'))->url($logoPath) }}" alt="Logo" style="width: 44px; height: 44px; object-fit: contain;" class="rounded border p-1">
+                                            <div class="flex-grow-1">
+                                                <div class="fw-bold fs-8 text-dark text-truncate">Active Logo</div>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle fs-8">EC Level H</span>
+                                            </div>
+                                            <button type="button" wire:click="removeLogo" class="btn btn-xs btn-outline-danger py-1 px-2" title="Remove Logo">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    @else
+                                        <div class="text-center p-3 text-muted border border-dashed rounded-3 fs-8 bg-white">
+                                            <i class="bi bi-cloud-upload fs-4 d-block text-secondary mb-1"></i>
+                                            <span>No custom logo selected</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if ($logoPath)
+                                <div class="mt-3 pt-3 border-top">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="logoSizePercent" class="form-label small fw-semibold text-dark mb-0">Logo Scale (% of QR Size)</label>
+                                        <span class="badge bg-primary fs-8">{{ $logoSizePercent }}%</span>
+                                    </div>
+                                    <input type="range" id="logoSizePercent" wire:model.live="logoSizePercent" min="15" max="30" step="1" class="form-range">
+                                    <div class="d-flex justify-content-between text-muted fs-8">
+                                        <span>15% (Compact)</span>
+                                        <span>20% (Standard)</span>
+                                        <span>30% (Max Safe Size)</span>
                                     </div>
                                 </div>
                             @endif
                         </div>
 
-                        <!-- Error Correction & Margin -->
+                        <!-- 4. Frames & Typography -->
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-aspect-ratio me-1.5 text-primary"></i>4. Visual Frames &amp; Typography</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold text-dark">Frame Layout</label>
+                                <select wire:model.live="frameType" class="form-select form-select-sm">
+                                    <option value="none">No Frame (Clean)</option>
+                                    <option value="scan_me">Bottom CTA Badge ("SCAN ME")</option>
+                                    <option value="top_banner">Top Header Banner</option>
+                                    <option value="card">Modern Showcase Card</option>
+                                </select>
+                            </div>
+                            @if ($frameType !== 'none')
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-dark">Call-To-Action Text</label>
+                                    <input type="text" wire:model.live.debounce.300ms="frameText" class="form-control form-control-sm" placeholder="SCAN ME" maxlength="30">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-dark">Banner Color</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="color" wire:model.live="frameBgColor" class="form-control form-control-color" style="width: 40px;">
+                                        <input type="text" wire:model.live.debounce.300ms="frameBgColor" class="form-control font-monospace" maxlength="7">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-dark">Frame Font</label>
+                                    <select wire:model.live="frameFont" class="form-select form-select-sm">
+                                        <option value="Inter, -apple-system, sans-serif">Inter (Clean Modern)</option>
+                                        <option value="Poppins, sans-serif">Poppins (Geometric)</option>
+                                        <option value="monospace">Courier (Monospace)</option>
+                                    </select>
+                                </div>
+                            @endif
+                        </div>
+
+                        <!-- 5. Error Correction & Margins -->
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label for="errorCorrection" class="form-label small fw-semibold text-dark">Error Correction Level</label>
-                                <select id="errorCorrection" wire:model.live="errorCorrection" class="form-select form-select-sm">
-                                    <option value="L">Level L (7% recovery, smallest footprint)</option>
+                                <select id="errorCorrection" wire:model.live="errorCorrection" class="form-select form-select-sm" @disabled($logoPath !== null)>
+                                    <option value="L">Level L (7% recovery, smallest matrix)</option>
                                     <option value="M">Level M (15% recovery, recommended)</option>
                                     <option value="Q">Level Q (25% recovery, high durability)</option>
                                     <option value="H">Level H (30% recovery, best with logos)</option>
                                 </select>
+                                @if ($logoPath)
+                                    <small class="text-primary fs-8 mt-1 d-block"><i class="bi bi-info-circle me-1"></i>Locked to H (30%) because center logo is active.</small>
+                                @endif
                             </div>
                             <div class="col-md-6">
                                 <label for="margin" class="form-label small fw-semibold text-dark">Quiet Zone Margin (Modules)</label>
                                 <select id="margin" wire:model.live="margin" class="form-select form-select-sm">
                                     <option value="1">1 Module (Compact)</option>
-                                    <option value="2">2 Modules (Standard / Recommended)</option>
-                                    <option value="4">4 Modules (Standard QR Specification)</option>
+                                    <option value="2">2 Modules (Standard Recommended)</option>
+                                    <option value="4">4 Modules (Standard QR Print Specification)</option>
                                 </select>
                             </div>
                         </div>
@@ -755,25 +887,87 @@
         <div class="col-lg-5 col-xl-4">
             <div class="sticky-top" style="top: calc(var(--ls-topbar-height) + 1.5rem); z-index: 10;">
                 <div class="card shadow-sm border bg-white overflow-hidden">
-                    <div class="card-header bg-white py-3 px-3.5 d-flex align-items-center justify-content-between border-bottom">
+                    <div class="card-header bg-white py-2.5 px-3.5 d-flex align-items-center justify-content-between border-bottom">
                         <div class="d-flex align-items-center gap-2">
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 fs-8">
                                 Live Preview
                             </span>
-                            <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 fs-8">
-                                {{ strtoupper($type) }}
-                            </span>
+                            <!-- Mode Tabs -->
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" wire:click="$set('previewMode', 'canvas')" class="btn btn-xs {{ $previewMode === 'canvas' ? 'btn-primary' : 'btn-light border' }}">
+                                    <i class="bi bi-qr-code me-0.5"></i> Canvas
+                                </button>
+                                <button type="button" wire:click="$set('previewMode', 'desktop')" class="btn btn-xs {{ $previewMode === 'desktop' ? 'btn-primary' : 'btn-light border' }}">
+                                    <i class="bi bi-display me-0.5"></i> Screen
+                                </button>
+                                <button type="button" wire:click="$set('previewMode', 'print')" class="btn btn-xs {{ $previewMode === 'print' ? 'btn-primary' : 'btn-light border' }}">
+                                    <i class="bi bi-printer me-0.5"></i> Print
+                                </button>
+                            </div>
                         </div>
-                        <span class="small text-success d-inline-flex align-items-center gap-1 fw-medium" style="font-size: 0.75rem;">
-                            <i class="bi bi-check-circle-fill"></i>
-                            <span>100% Scannable</span>
-                        </span>
+
+                        <!-- Scannability Badge -->
+                        @if ($scannability['grade'] === 'excellent')
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 fs-8">
+                                <i class="bi bi-check-circle-fill me-1"></i> Excellent ({{ $scannability['contrast_ratio'] }}:1)
+                            </span>
+                        @elseif ($scannability['grade'] === 'good')
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 fs-8">
+                                <i class="bi bi-check-circle me-1"></i> Good ({{ $scannability['contrast_ratio'] }}:1)
+                            </span>
+                        @elseif ($scannability['grade'] === 'caution')
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1 fs-8">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Caution ({{ $scannability['contrast_ratio'] }}:1)
+                            </span>
+                        @else
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 fs-8">
+                                <i class="bi bi-x-circle-fill me-1"></i> Poor Contrast
+                            </span>
+                        @endif
                     </div>
 
-                    <div class="card-body p-4 text-center bg-light d-flex flex-column align-items-center justify-content-center" style="min-height: 320px;">
-                        <div class="bg-white p-3 rounded-3 shadow-xs border d-inline-block">
-                            {!! $previewSvg !!}
+                    <!-- Warnings Callout if Scannability is Degraded -->
+                    @if (!empty($scannability['warnings']))
+                        <div class="p-2.5 bg-warning-subtle border-bottom small fs-8 text-dark">
+                            <div class="fw-bold text-warning-emphasis mb-0.5"><i class="bi bi-exclamation-triangle-fill me-1"></i>Scannability Warning:</div>
+                            <div class="text-secondary">{{ $scannability['warnings'][0] }}</div>
                         </div>
+                    @endif
+
+                    <!-- Preview Rendering Area -->
+                    <div class="card-body p-4 text-center bg-light d-flex flex-column align-items-center justify-content-center" style="min-height: 330px;">
+                        @if ($previewMode === 'desktop')
+                            <!-- Desktop Screen Mockup -->
+                            <div class="w-100 bg-white rounded-3 shadow-sm border overflow-hidden" style="max-width: 320px;">
+                                <div class="bg-light px-2.5 py-1.5 border-bottom d-flex align-items-center gap-1.5">
+                                    <span class="rounded-circle bg-danger d-inline-block" style="width: 8px; height: 8px;"></span>
+                                    <span class="rounded-circle bg-warning d-inline-block" style="width: 8px; height: 8px;"></span>
+                                    <span class="rounded-circle bg-success d-inline-block" style="width: 8px; height: 8px;"></span>
+                                    <span class="mx-auto font-monospace fs-8 text-muted">qrmaster.local/preview</span>
+                                </div>
+                                <div class="p-3 text-center">
+                                    <div class="d-inline-block">
+                                        {!! $previewSvg !!}
+                                    </div>
+                                    <div class="small fw-bold text-dark mt-2">{{ $name }}</div>
+                                </div>
+                            </div>
+                        @elseif ($previewMode === 'print')
+                            <!-- Print A4 Sheet Mockup -->
+                            <div class="bg-white p-4 shadow-sm border text-center" style="width: 260px; min-height: 340px; border: 1px dashed #cbd5e1 !important;">
+                                <div class="text-muted fs-8 text-uppercase letter-spacing-1 mb-2">Print Preview &middot; Cut Lines</div>
+                                <div class="d-inline-block p-1 border border-1 border-dashed mb-2">
+                                    {!! $previewSvg !!}
+                                </div>
+                                <div class="fs-8 fw-bold text-dark">{{ $name }}</div>
+                                <div class="fs-8 text-muted font-monospace mt-1">Standard A4 Sheet Layout</div>
+                            </div>
+                        @else
+                            <!-- Canvas Mode -->
+                            <div class="bg-white p-3 rounded-3 shadow-xs border d-inline-block">
+                                {!! $previewSvg !!}
+                            </div>
+                        @endif
                     </div>
 
                     <div class="card-footer bg-white border-top p-3">
@@ -782,7 +976,7 @@
                             <span>Payload: {{ strlen($payload) }} chars</span>
                         </div>
                         <div class="progress" style="height: 4px;">
-                            <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar {{ $scannability['is_scannable'] ? 'bg-success' : 'bg-warning' }}" role="progressbar" style="width: {{ $scannability['score'] }}%;" aria-valuenow="{{ $scannability['score'] }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                         <small class="text-muted d-block text-center mt-2" style="font-size: 0.75rem;">
                             Scan with any smartphone camera to test immediately

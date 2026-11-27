@@ -311,7 +311,7 @@ class QRGeneratorService
     }
 
     /**
-     * Wrap the QR code inside an attractive visual frame (e.g. "SCAN ME").
+     * Wrap the QR code inside an attractive visual frame (e.g. "SCAN ME", "card", "top_banner").
      */
     public function applyFrameToSvg(string $svg, array $options, int $size): string
     {
@@ -319,17 +319,19 @@ class QRGeneratorService
         $frameText = htmlspecialchars($options['frame_text'] ?? 'SCAN ME', ENT_XML1);
         $frameColor = $options['frame_color'] ?? '#ffffff';
         $frameBgColor = $options['frame_bg_color'] ?? '#2563eb';
+        $frameFont = $options['frame_font'] ?? 'Inter, -apple-system, sans-serif';
+
+        $innerContent = preg_replace('/^<svg[^>]*>|<\/svg>$/s', '', trim($svg));
 
         if ($frameType === 'scan_me' || $frameType === 'banner') {
             $bannerHeight = 56;
             $framePadding = 20;
             $totalWidth = $size + ($framePadding * 2);
             $totalHeight = $size + ($framePadding * 2) + $bannerHeight;
+            $bannerY = $size + $framePadding + 8;
+            $textX = (int) round($size / 2);
 
-            // Extract inner elements of the base QR SVG
-            $innerContent = preg_replace('/^<svg[^>]*>|<\/svg>$/s', '', trim($svg));
-
-            $wrapped = <<<SVG
+            return <<<SVG
 <svg xmlns="http://www.w3.org/2000/svg" width="{$totalWidth}" height="{$totalHeight}" viewBox="0 0 {$totalWidth} {$totalHeight}">
   <!-- Frame Background Card -->
   <rect x="0" y="0" width="{$totalWidth}" height="{$totalHeight}" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
@@ -340,17 +342,97 @@ class QRGeneratorService
   </g>
 
   <!-- Frame Call-To-Action Banner -->
-  <g transform="translate({$framePadding}, {$size} + {$framePadding} + 8)">
+  <g transform="translate({$framePadding}, {$bannerY})">
     <rect x="0" y="0" width="{$size}" height="42" rx="10" fill="{$frameBgColor}" />
-    <text x="calc(50% - {$framePadding}px)" y="26" fill="{$frameColor}" font-family="Inter, -apple-system, sans-serif" font-size="14" font-weight="700" letter-spacing="1" text-anchor="middle">
+    <text x="{$textX}" y="26" fill="{$frameColor}" font-family="{$frameFont}" font-size="14" font-weight="700" letter-spacing="1" text-anchor="middle">
       {$frameText}
     </text>
   </g>
 </svg>
 SVG;
-            return $wrapped;
+        }
+
+        if ($frameType === 'top_banner') {
+            $bannerHeight = 56;
+            $framePadding = 20;
+            $totalWidth = $size + ($framePadding * 2);
+            $totalHeight = $size + ($framePadding * 2) + $bannerHeight;
+            $textX = (int) round($size / 2);
+            $qrY = $framePadding + $bannerHeight;
+
+            return <<<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="{$totalWidth}" height="{$totalHeight}" viewBox="0 0 {$totalWidth} {$totalHeight}">
+  <!-- Frame Background Card -->
+  <rect x="0" y="0" width="{$totalWidth}" height="{$totalHeight}" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+  
+  <!-- Top CTA Banner -->
+  <g transform="translate({$framePadding}, {$framePadding})">
+    <rect x="0" y="0" width="{$size}" height="42" rx="10" fill="{$frameBgColor}" />
+    <text x="{$textX}" y="26" fill="{$frameColor}" font-family="{$frameFont}" font-size="14" font-weight="700" letter-spacing="1" text-anchor="middle">
+      {$frameText}
+    </text>
+  </g>
+
+  <!-- Centered Inner QR Code -->
+  <g transform="translate({$framePadding}, {$qrY})">
+    {$innerContent}
+  </g>
+</svg>
+SVG;
+        }
+
+        if ($frameType === 'card') {
+            $headerHeight = 44;
+            $footerHeight = 48;
+            $framePadding = 24;
+            $totalWidth = $size + ($framePadding * 2);
+            $totalHeight = $size + ($framePadding * 2) + $headerHeight + $footerHeight;
+            $textX = (int) round($size / 2);
+            $qrY = $framePadding + $headerHeight;
+            $footerY = $qrY + $size + 12;
+
+            return <<<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="{$totalWidth}" height="{$totalHeight}" viewBox="0 0 {$totalWidth} {$totalHeight}">
+  <!-- Frame Outer Card -->
+  <rect x="0" y="0" width="{$totalWidth}" height="{$totalHeight}" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+  
+  <!-- Card Header Brand -->
+  <g transform="translate({$framePadding}, {$framePadding})">
+    <text x="{$textX}" y="22" fill="{$frameBgColor}" font-family="{$frameFont}" font-size="16" font-weight="800" letter-spacing="1.5" text-anchor="middle">
+      {$frameText}
+    </text>
+  </g>
+
+  <!-- Centered Inner QR Code -->
+  <g transform="translate({$framePadding}, {$qrY})">
+    {$innerContent}
+  </g>
+
+  <!-- Card Footer Pill -->
+  <g transform="translate({$framePadding}, {$footerY})">
+    <rect x="0" y="0" width="{$size}" height="36" rx="18" fill="{$frameBgColor}" opacity="0.12" />
+    <text x="{$textX}" y="23" fill="{$frameBgColor}" font-family="{$frameFont}" font-size="12" font-weight="600" text-anchor="middle">
+      Point Camera to Scan
+    </text>
+  </g>
+</svg>
+SVG;
         }
 
         return $svg;
+    }
+
+    /**
+     * Analyze scannability of a given design option set.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public function analyzeScannability(array $options): array
+    {
+        /** @var QRScannabilityAnalyzer $analyzer */
+        $analyzer = app(QRScannabilityAnalyzer::class);
+
+        return $analyzer->analyze($options);
     }
 }

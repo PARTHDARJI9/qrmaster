@@ -41,16 +41,18 @@
 ---
 
 ## 3. Database Architecture & Models (Phase 2)
-- [ ] Migration: `qr_codes` table with UUID & public short ID
-- [ ] Migration: `qr_code_contents` table for structured payloads
-- [ ] Migration: `qr_designs` table for colors, shapes, logos & frames
-- [ ] Migration: `qr_categories`, `qr_folders`, `qr_tags` & pivot tables
-- [ ] Migration: `qr_scans` table for privacy-conscious analytics
-- [ ] Migration: `qr_redirect_histories` for audit trails
-- [ ] Migration: `uploaded_files` for hosted media QR codes
-- [ ] Migration: `qr_templates` for reusable design presets
-- [ ] Migration: `activity_logs` & `backups`
-- [ ] Eloquent Models with relationships, scopes, and casts
+- [x] Migration: `qr_codes` table with UUID & public short ID
+- [x] Migration: `qr_code_contents` table for structured payloads
+- [x] Migration: `qr_designs` table for colors, shapes, logos & frames
+- [x] Migration: `qr_categories`, `qr_folders`, `qr_tags` & pivot tables
+- [x] Migration: `qr_scans` table for privacy-conscious analytics
+- [x] Migration: `qr_redirect_histories` for audit trails
+- [x] Migration: `uploaded_files` for hosted media QR codes
+- [x] Migration: `qr_templates` for reusable design presets
+- [x] Migration: `activity_logs` & `backups`
+- [x] Eloquent Models with relationships, scopes, and casts (`QRCode`, `QRCategory`, `QRFolder`, `QRTag`, `QRDesign`, `QRCodeContent`, `QRScan`, etc.)
+- [x] Core QR Generation Engine (`App\Services\QR\QRGeneratorService`)
+- [x] Universal QR Payload Formatter (`App\Services\QR\QRPayloadBuilder`)
 
 ---
 

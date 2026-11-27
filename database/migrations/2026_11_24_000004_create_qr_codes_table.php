@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('qr_codes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('link_id')->constrained('links')->cascadeOnDelete();
-            $table->string('file_path', 255);
+            $table->foreignId('link_id')->nullable()->constrained('links')->cascadeOnDelete();
+            $table->string('file_path', 255)->nullable();
             $table->string('format', 10)->default('svg');
             $table->timestamps();
         });

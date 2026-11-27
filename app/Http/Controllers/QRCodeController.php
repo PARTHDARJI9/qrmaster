@@ -23,6 +23,7 @@ class QRCodeController extends Controller
         $linkId = $request->query('link_id') ? (int) $request->query('link_id') : null;
         $links = Link::orderBy('title')->paginate(12);
         $selectedLink = $linkId ? Link::find($linkId) : ($links->first() ?? null);
+        $targetType = $request->query('target_type', 'direct');
 
         $utmSource = $request->query('utm_source');
         $utmMedium = $request->query('utm_medium');
@@ -42,8 +43,12 @@ class QRCodeController extends Controller
         $previewUrl = null;
 
         if ($selectedLink) {
+            $baseTargetUrl = ($targetType === 'short')
+                ? url('/' . $selectedLink->slug)
+                : $selectedLink->original_url;
+
             $previewUrl = $this->qrCodeService->buildUrlWithUtm(
-                url('/' . $selectedLink->slug),
+                $baseTargetUrl,
                 $utmParams
             );
             $previewSvg = $this->qrCodeService->generateSvg($previewUrl, 260);
@@ -52,6 +57,7 @@ class QRCodeController extends Controller
         return view('qr.index', compact(
             'links',
             'selectedLink',
+            'targetType',
             'utmSource',
             'utmMedium',
             'utmCampaign',
@@ -63,7 +69,7 @@ class QRCodeController extends Controller
     }
 
     /**
-     * Preview inline SVG for a short link.
+     * Preview inline SVG for a link.
      */
     public function preview(Request $request, Link $link): Response
     {
@@ -76,7 +82,8 @@ class QRCodeController extends Controller
         ]);
 
         $size = (int) $request->query('size', 300);
-        $svg = $this->qrCodeService->getSvgForLink($link, $utmParams, $size);
+        $targetType = $request->query('target_type', 'direct');
+        $svg = $this->qrCodeService->getSvgForLink($link, $utmParams, $size, $targetType);
 
         return response($svg, 200, [
             'Content-Type' => 'image/svg+xml',
@@ -98,11 +105,12 @@ class QRCodeController extends Controller
         ]);
 
         $size = (int) $request->query('size', 400);
-        $svg = $this->qrCodeService->getSvgForLink($link, $utmParams, $size);
+        $targetType = $request->query('target_type', 'direct');
+        $svg = $this->qrCodeService->getSvgForLink($link, $utmParams, $size, $targetType);
         $filename = 'qrcode-' . $link->slug . '.svg';
 
         // Persist record
-        $this->qrCodeService->saveQrCodeRecord($link, 'svg', $size);
+        $this->qrCodeService->saveQrCodeRecord($link, 'svg', $size, $targetType);
 
         return response($svg, 200, [
             'Content-Type' => 'image/svg+xml',

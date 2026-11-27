@@ -88,4 +88,41 @@ class QRCodeControllerTest extends TestCase
         $response->assertSee('utm_medium=social');
         $response->assertSee('utm_campaign=black_friday');
     }
+
+    public function test_qr_can_generate_direct_destination_url(): void
+    {
+        $response = $this->actingAs($this->admin)->get(
+            "/qr?link_id={$this->link->id}&target_type=direct"
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee('Direct Original Link');
+        $response->assertSee('Direct Link (No Localhost Dependency)');
+        $response->assertSee($this->link->original_url);
+    }
+
+    public function test_qr_can_generate_short_tracked_slug_url(): void
+    {
+        $response = $this->actingAs($this->admin)->get(
+            "/qr?link_id={$this->link->id}&target_type=short"
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee('Tracked Short Link');
+        $response->assertSee("/{$this->link->slug}");
+    }
+
+    public function test_qr_download_with_direct_target_saves_static_mode(): void
+    {
+        $response = $this->actingAs($this->admin)->get(
+            "/qr/{$this->link->id}/download?target_type=direct"
+        );
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('qr_codes', [
+            'link_id' => $this->link->id,
+            'mode' => 'static',
+            'destination_url' => $this->link->original_url,
+        ]);
+    }
 }

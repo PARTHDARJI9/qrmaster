@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
+use App\Http\Controllers\QRRedirectController;
 use App\Http\Controllers\QRStudioController;
 use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\ReportController;
@@ -40,6 +41,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
     Route::get('/qr/{qrCode}/download-file/{format?}', [QRStudioController::class, 'downloadFile'])->name('qr.download.file');
+    Route::put('/qr/{qrCode}/destination', [QRStudioController::class, 'updateDestination'])->name('qr.destination.update');
+    Route::patch('/qr/{qrCode}/status', [QRStudioController::class, 'updateStatus'])->name('qr.status.update');
     Route::get('/qr/{link}/preview', [QRCodeController::class, 'preview'])->name('qr.preview');
     Route::get('/qr/{link}/download', [QRCodeController::class, 'download'])->name('qr.download');
 
@@ -52,6 +55,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings', [SettingController::class, 'updateSettings'])->name('settings.update');
+});
+
+// QRMASTER Dynamic QR Code Redirection Engine
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/r/{publicId}', [QRRedirectController::class, 'redirect'])
+        ->where('publicId', '[a-zA-Z0-9_\-]+')
+        ->name('qr.redirect');
+
+    Route::post('/r/{publicId}/verify', [QRRedirectController::class, 'verifyPassword'])
+        ->where('publicId', '[a-zA-Z0-9_\-]+')
+        ->name('qr.redirect.verify');
 });
 
 // Catch-all Public Short-Link Redirection & Password Verification

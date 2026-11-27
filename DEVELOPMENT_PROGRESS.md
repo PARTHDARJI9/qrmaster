@@ -15,7 +15,7 @@
 | **Phase 1** | **Project Foundation, Environment, Authentication & UI Layout** | **COMPLETED** | Brand identity (`QRMASTER`), English/Gujarati config, Single-owner auth, CLI provisioning (`qrmaster:create-owner`), 404 registration, Apple/Stripe-inspired UI layout, Lucide icons, Livewire integration, Blade components. |
 | **Phase 2** | **Database Architecture, QR Models & Generation Engine** | **COMPLETED** | Complete migrations (`qr_codes`, `qr_code_contents`, `qr_designs`, `qr_categories`, `qr_folders`, `qr_tags`, `qr_scans`, etc.), Eloquent models, BaconQrCode rendering pipeline, custom colors, shapes, eye styles, logo embedding, and frames. |
 | **Phase 3** | **Static QR Code Generator & Type Handlers** | **COMPLETED** | 5-step wizard (`CreateQrWizard`), URL, Plain Text, Phone, SMS, Email, vCard, Wi-Fi, WhatsApp, Maps, Social links, UPI payment payloads, live reactive SVG preview, download hub. |
-| **Phase 4** | **Dynamic QR Redirect Engine & Destination Manager** | PENDING | Collision-resistant public IDs (`/r/{code}`), database destination resolver, destination editing without changing printed QR, pause/archive states, open redirect defense. |
+| **Phase 4** | **Dynamic QR Redirect Engine & Destination Manager** | **COMPLETED** | Collision-resistant public IDs (`/r/{code}`), database destination resolver, destination editing with audit history (`qr_redirect_histories`), pause/archive/expiration/scan limit lifecycle enforcement, password-protected destination landing page, privacy-preserving scan tracking (`qr_scans`), open redirect defense. |
 | **Phase 5** | **Advanced QR Design Studio & Customization** | PENDING | Foreground/background colors, module shapes (square, rounded, dots), custom corner eyes, logo upload & center placement, frames ("Scan Me"), design templates. |
 | **Phase 6** | **QR Management Library & Organization** | PENDING | Grid/List views, search, category filter, folders, tags, favorites, archiving, soft delete/trash recovery, bulk actions. |
 | **Phase 7** | **Analytics, Scan Logging & Charts** | PENDING | Dynamic QR scan capture (privacy-first visitor hashing, device, OS, browser, approximate GeoIP), Chart.js visualizations, time-series metrics. |
@@ -86,13 +86,45 @@
 - [x] Implement controller and download endpoints:
   - [x] `App\Http\Controllers\QRStudioController`: `create()` and `downloadFile()` streaming Vector SVG and EPS files.
   - [x] Registered `/qr/create` and `/qr/{qrCode}/download-file/{format?}` routes.
+- [x] Direct vs Short Link QR Option (Addressing User Feedback):
+  - [x] Implemented Direct Link (`target_type=direct`) encoding `original_url` directly into QR codes for phone camera scanning without localhost server dependency.
+  - [x] Implemented Short Link (`target_type=short`) for click tracking through analytics.
+  - [x] Added bilingual instructions (English & Gujarati) and segmented selector on `/qr`.
 - [x] Automated Testing & Verification:
   - [x] `tests/Feature/QRMASTER/Phase3StaticGeneratorTest.php` (9 tests, 50 assertions).
-  - [x] Entire test suite: 160 tests passing (861 assertions) with zero regressions.
+  - [x] `tests/Feature/QR/QRCodeControllerTest.php` (8 tests, 38 assertions).
 
 ---
 
-## 5. Test Coverage & Verification
+## 5. Phase 4 Implementation Checklist (Dynamic QR Redirect Engine & Destination Management)
 
-- Current Test Suite: 160 tests passing (861 assertions).
-- Target Test Suite for Phase 4: 170+ tests covering dynamic QR redirects, destination updating, analytics trigger, and open-redirect defense.
+- [x] Public Redirection Route & Controller:
+  - [x] Registered `/r/{publicId}` and `/r/{publicId}/verify` with 120 req/min rate limiting.
+  - [x] Implemented `App\Http\Controllers\QRRedirectController::redirect()` and `verifyPassword()`.
+  - [x] Public ID resolution using collision-resistant nano identifiers (`qr_codes.public_id`).
+- [x] Lifecycle & Status Controls:
+  - [x] Active status check with clean 410 views for `paused` and `archived` states.
+  - [x] Expiration timestamp enforcement (`expires_at`) with 410 expired landing page.
+  - [x] Scan limit ceiling enforcement (`scan_limit`) with 410 limit-reached landing page.
+- [x] Destination Management & Security:
+  - [x] `App\Services\QR\QRDestinationManager`: Safe URL validation and audit trail recording in `qr_redirect_histories`.
+  - [x] Open redirect protection restricting destinations strictly to `http` and `https`.
+  - [x] Authenticated destination update endpoint: `PUT /qr/{qrCode}/destination`.
+  - [x] Authenticated status toggle endpoint: `PATCH /qr/{qrCode}/status`.
+- [x] Password Protection Gate:
+  - [x] Brute-force rate limiting (5 attempts/min per IP).
+  - [x] Password challenge view `resources/views/qr/password-prompt.blade.php` with session unlock.
+- [x] Privacy-Preserving Scan Analytics Logging:
+  - [x] `App\Services\QR\QRScanTrackingService`: Captures visitor HMAC token, IP HMAC token, device category (desktop, mobile, tablet, bot), browser, OS, referrer domain, approximate country.
+  - [x] Deduplication logic marking repeat visitors as `is_unique = false`.
+  - [x] Atomic increment of `qr_codes.scan_count`.
+- [x] Automated Testing & Verification:
+  - [x] `tests/Feature/QRMASTER/Phase4DynamicRedirectTest.php` (12 tests, 47 assertions).
+  - [x] Full application test suite passing: 175 tests, 917 assertions with zero failures.
+
+---
+
+## 6. Test Coverage & Verification
+
+- Current Test Suite: 175 tests passing (917 assertions).
+- Target Test Suite for Phase 5: Advanced QR Design Studio & Customization.

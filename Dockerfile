@@ -27,6 +27,8 @@ RUN apk add --no-cache \
     unzip \
     icu-dev \
     oniguruma-dev \
+    sqlite \
+    sqlite-dev \
     mysql-client \
     postgresql-dev
 
@@ -35,6 +37,7 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         pdo_mysql \
         pdo_pgsql \
+        pdo_sqlite \
         gd \
         zip \
         bcmath \
@@ -62,9 +65,22 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # Install production PHP packages (no dev)
 RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
 
-# Set file permissions for Nginx and PHP-FPM
-RUN chown -R www-data:www-data /var/www \
-    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
+# Create necessary directories and set full permissions
+RUN mkdir -p storage/logs \
+             storage/framework/cache/data \
+             storage/framework/sessions \
+             storage/framework/testing \
+             storage/framework/views \
+             storage/app/public/qrmaster/qrcodes \
+             storage/app/public/qrmaster/files \
+             storage/app/public/qrmaster/logos \
+             storage/app/public/qrmaster/backups \
+             storage/app/backups \
+             database \
+    && touch storage/logs/laravel.log \
+    && touch database/database.sqlite \
+    && chown -R www-data:www-data /var/www \
+    && chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database
 
 # Expose Render standard port
 EXPOSE 10000

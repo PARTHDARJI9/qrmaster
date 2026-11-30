@@ -20,22 +20,14 @@ services:
         generateValue: true
       - key: APP_URL
         sync: false
-      - key: DB_CONNECTION
-        value: mysql
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        value: "3306"
-      - key: DB_DATABASE
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
       - key: SESSION_DRIVER
-        value: database
+        value: file
       - key: CACHE_STORE
-        value: database
+        value: file
+      - key: DB_CONNECTION
+        value: sqlite
       - key: FILESYSTEM_DISK
         value: public
       - key: LINKSCOPE_HMAC_SECRET

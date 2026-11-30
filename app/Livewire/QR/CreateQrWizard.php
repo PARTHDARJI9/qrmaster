@@ -580,12 +580,15 @@ class CreateQrWizard extends Component
             'margin' => $this->margin,
         ]);
 
+        $isDynamic = ($this->mode === 'dynamic');
+
         // 2. Create QR Code Record
         $qrCode = QRCodeModel::create([
             'name' => $this->name,
             'type' => $this->type,
-            'mode' => 'static',
-            'content_payload' => $payload,
+            'mode' => $isDynamic ? 'dynamic' : 'static',
+            'destination_url' => $isDynamic ? $payload : ($uploadedFileModel ? $payload : null),
+            'content_payload' => $isDynamic ? null : $payload,
             'status' => 'active',
             'design_id' => $design->id,
             'format' => 'svg',

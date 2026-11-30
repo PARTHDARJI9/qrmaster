@@ -219,4 +219,41 @@ class Phase3StaticGeneratorTest extends TestCase
         $epsResponse->assertHeader('Content-Type', 'application/postscript');
         $epsResponse->assertHeader('Content-Disposition', "attachment; filename=\"{$qrCode->public_id}.eps\"");
     }
+
+    /**
+     * Test saving dynamic QR code in wizard and verifying scan tracking.
+     */
+    public function test_wizard_saves_dynamic_url_qr_code_and_tracks_scans(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+
+        Livewire::actingAs($owner)
+            ->test(CreateQrWizard::class)
+            ->set('mode', 'dynamic')
+            ->set('name', 'My Dynamic Promo Link')
+            ->set('type', 'url')
+            ->set('url', 'https://example.com/target-promo')
+            ->call('saveQrCode')
+            ->assertSet('step', 5);
+
+        $qrCode = QRCode::where('name', 'My Dynamic Promo Link')->first();
+        $this->assertNotNull($qrCode);
+        $this->assertSame('dynamic', $qrCode->mode);
+        $this->assertSame('https://example.com/target-promo', $qrCode->destination_url);
+        $this->assertNotNull($qrCode->public_id);
+        $this->assertSame(0, $qrCode->scan_count);
+
+        // Simulate a user scanning the dynamic QR code redirect link
+        $redirectResponse = $this->get("/r/{$qrCode->public_id}");
+        $redirectResponse->assertStatus(302);
+        $redirectResponse->assertRedirect('https://example.com/target-promo');
+
+        // Assert scan count incremented and QR scan record stored
+        $this->assertSame(1, $qrCode->fresh()->scan_count);
+        $this->assertDatabaseHas('qr_scans', [
+            'qr_code_id' => $qrCode->id,
+            'is_unique' => true,
+        ]);
+    }
 }

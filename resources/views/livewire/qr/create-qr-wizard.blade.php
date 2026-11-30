@@ -860,9 +860,41 @@
                             <i class="bi bi-check-circle-fill fs-2"></i>
                         </div>
                         <h4 class="fw-bold text-dark mb-1">QR Code Created Successfully!</h4>
-                        <p class="text-secondary mb-4">
-                            Your static QR code <strong>{{ $name }}</strong> is ready for instant download and printing.
+                        <p class="text-secondary mb-3">
+                            @if ($mode === 'dynamic')
+                                Your <span class="badge bg-primary rounded-pill px-2.5 py-1">Dynamic Trackable QR</span> <strong>{{ $name }}</strong> is ready! Scans will be tracked and graphed in your analytics in real-time.
+                            @else
+                                Your <span class="badge bg-secondary rounded-pill px-2.5 py-1">Static QR</span> <strong>{{ $name }}</strong> is ready for instant offline download and printing.
+                            @endif
                         </p>
+
+                        @if ($mode === 'dynamic' && $savedPublicId)
+                            <div class="p-3 bg-light rounded-3 border mb-4 text-start" style="max-width: 580px; margin: 0 auto;">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="fs-8 fw-bold text-dark"><i class="bi bi-broadcast text-primary me-1"></i> Public Scan Redirect URL:</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle fs-9"><i class="bi bi-activity me-1"></i>Tracking Active</span>
+                                </div>
+                                <div class="font-monospace small text-primary fw-bold text-truncate mb-2">
+                                    {{ url('/r/' . $savedPublicId) }}
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="{{ url('/r/' . $savedPublicId) }}" target="_blank" class="btn btn-xs btn-outline-primary shadow-xs d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-box-arrow-up-right"></i>
+                                        <span>Test Scan Link (Record Scan Now)</span>
+                                    </a>
+                                    @if ($savedQrCodeId)
+                                        <a href="{{ route('qr.analytics.show', $savedQrCodeId) }}" class="btn btn-xs btn-outline-secondary shadow-xs d-inline-flex align-items-center gap-1">
+                                            <i class="bi bi-graph-up"></i>
+                                            <span>View Live Analytics</span>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <div class="p-2.5 bg-light-subtle rounded-3 border mb-4 text-start fs-8 text-muted" style="max-width: 580px; margin: 0 auto;">
+                                <i class="bi bi-info-circle text-primary me-1"></i><strong>Static QR Note:</strong> Static QR codes encode content directly into the image. To track scan analytics, unique visitors and update links later, create a <strong>Dynamic QR</strong> instead.
+                            </div>
+                        @endif
 
                         <!-- Download Actions -->
                         <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">

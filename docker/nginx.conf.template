@@ -1,3 +1,8 @@
+map $http_x_forwarded_proto $fastcgi_https {
+    default off;
+    https on;
+}
+
 server {
     listen ${PORT};
     server_name _;
@@ -11,7 +16,12 @@ server {
     gzip_vary on;
     gzip_proxied any;
     gzip_comp_level 6;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml font/woff2 font/woff;
+
+    # Security Headers
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
 
     location / {
         try_files $uri $uri/ /index.php?$query_string;
@@ -22,6 +32,9 @@ server {
         fastcgi_index index.php;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
+        fastcgi_param HTTPS $fastcgi_https;
+        fastcgi_param HTTP_X_FORWARDED_PROTO $http_x_forwarded_proto;
+        fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
         fastcgi_buffers 16 16k;
         fastcgi_buffer_size 32k;
         fastcgi_read_timeout 180s;
@@ -31,9 +44,12 @@ server {
         deny all;
     }
 
+    # Static Assets (CSS, JS, Fonts, Images)
     location ~* \.(jpg|jpeg|gif|png|css|js|ico|webp|svg|woff|woff2|ttf|eot)$ {
+        try_files $uri =404;
         expires 30d;
         access_log off;
-        add_header Cache-Control "public, no-transform";
+        add_header Cache-Control "public, no-transform, max-age=2592000";
+        add_header Access-Control-Allow-Origin "*";
     }
 }

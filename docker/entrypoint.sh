@@ -45,6 +45,7 @@ chmod 666 /var/www/database/database.sqlite
 
 chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache /var/www/database
 chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database
+chmod -R 755 /var/www/public
 
 # Create storage symlink
 php artisan storage:link || true

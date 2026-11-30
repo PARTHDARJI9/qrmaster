@@ -5,7 +5,7 @@
 [![Livewire 3](https://img.shields.io/badge/Livewire-3.x-FB70A9?style=flat&logo=livewire)](https://livewire.laravel.com)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.x-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com)
 [![DomPDF](https://img.shields.io/badge/PDF-DomPDF%203.x-orange?style=flat)](https://github.com/barryvdh/laravel-dompdf)
-[![Tests Passing](https://img.shields.io/badge/Tests-269%2B%20Passing-brightgreen?style=flat)](tests/)
+[![Tests Passing](https://img.shields.io/badge/Tests-279%2B%20Passing-brightgreen?style=flat)](tests/)
 
 **QRMASTER** is an independent, production-grade personal QR Code Studio and Management Web Application built with **Laravel 12**, **Livewire 3**, **Tailwind CSS**, **Alpine.js**, **MySQL 8**, **BaconQrCode**, and **Laravel DomPDF**.
 
@@ -33,7 +33,7 @@ Inspired by the functionality of ME-QR, QRMASTER is engineered exclusively for *
 | **Raster Engine** | Native PHP GD | Blazing-fast PNG & JPG rendering up to 2400px (300 DPI print quality) |
 | **Document Engine** | Laravel DomPDF (v3.x) | Vector PDF cards and multi-QR sticker sheets |
 | **Database** | MySQL 8.x / SQLite | Indexed lookups, soft deletes, JSON payloads, audit logs |
-| **Testing Suite** | PHPUnit 11 | **269+ tests passing (1,300+ assertions)** across 12 milestone phases |
+| **Testing Suite** | PHPUnit 11 | **279+ tests passing (1,365+ assertions)** across 12 milestone phases |
 
 ---
 
@@ -195,7 +195,7 @@ php artisan serve
 
 ## 6. Automated Test Suite
 
-QRMASTER includes a comprehensive test suite of **269+ automated tests** verifying every module:
+QRMASTER includes a comprehensive test suite of **279+ automated tests** verifying every module:
 
 ```bash
 # Run all tests

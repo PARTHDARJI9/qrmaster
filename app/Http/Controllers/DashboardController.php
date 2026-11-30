@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Link;
+use App\Models\QRCode as QRCodeModel;
+use App\Models\QRScan;
 use App\Services\AnalyticsService;
+use App\Services\QR\QRAnalyticsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -52,6 +56,26 @@ class DashboardController extends Controller
             10
         );
 
+        // 7. QRMASTER Core Metrics
+        $totalQrCodes = QRCodeModel::count();
+        $activeQrCodes = QRCodeModel::where('status', 'active')->count();
+        $staticQrCodes = QRCodeModel::where('mode', 'static')->count();
+        $dynamicQrCodes = QRCodeModel::where('mode', 'dynamic')->count();
+        $totalScans = (int) QRCodeModel::sum('scan_count');
+        $scansToday = QRScan::whereDate('scanned_at', today())->count();
+        $scansThisWeek = QRScan::where('scanned_at', '>=', now()->startOfWeek())->count();
+        $mostScannedQr = QRCodeModel::orderByDesc('scan_count')->first();
+        $recentQrCodes = QRCodeModel::latest()->take(6)->get();
+        $popularQrCodes = QRCodeModel::orderByDesc('scan_count')->take(5)->get();
+
+        $qrTypeDistribution = QRCodeModel::select('type', DB::raw('count(*) as count'))
+            ->groupBy('type')
+            ->pluck('count', 'type')
+            ->toArray();
+
+        $qrAnalyticsService = app(QRAnalyticsService::class);
+        $qrScanTimeSeries = $qrAnalyticsService->getTimeSeries($filters);
+
         return view('dashboard.index', compact(
             'period',
             'totalLinks',
@@ -63,7 +87,19 @@ class DashboardController extends Controller
             'topCountries',
             'topReferrers',
             'topLinks',
-            'recentClicks'
+            'recentClicks',
+            'totalQrCodes',
+            'activeQrCodes',
+            'staticQrCodes',
+            'dynamicQrCodes',
+            'totalScans',
+            'scansToday',
+            'scansThisWeek',
+            'mostScannedQr',
+            'recentQrCodes',
+            'popularQrCodes',
+            'qrTypeDistribution',
+            'qrScanTimeSeries'
         ));
     }
 }

@@ -893,7 +893,7 @@
                                 <i class="bi bi-plus-lg"></i>
                                 <span>Create Another QR Code</span>
                             </button>
-                            <a href="{{ route('qr.index') }}" class="btn btn-sm btn-light border ms-2">
+                            <a href="{{ route('qr.library') }}" class="btn btn-sm btn-light border ms-2">
                                 <span>View QR Library</span>
                             </a>
                         </div>

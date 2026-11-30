@@ -1,9 +1,10 @@
 @extends('layouts.app')
 
 @section('title', 'Export & Print Center - ' . ($qrCode->title ?: 'QR Code'))
+@section('breadcrumb', 'Export & Print')
 
 @section('content')
-<div class="space-y-6" x-data="{
+<div class="container-fluid px-3 px-lg-4 py-4" x-data="{
     activeTab: 'single',
     format: 'png',
     size: 'medium',
@@ -26,300 +27,354 @@
         return `{{ route('qr.export.print-sheet', $qrCode) }}?paper_size=${this.paperSize}&orientation=${this.orientation}&grid=${this.grid}&copies=${this.copies}&cut_lines=${this.cutLines ? 1 : 0}&show_label=${this.showLabel ? 1 : 0}&margin=${this.margin}`;
     }
 }">
-    <!-- Header with Breadcrumbs & Actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200">
+    <!-- Top Header & Breadcrumb Strip -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4 pb-2 border-bottom">
         <div>
-            <div class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:text-slate-800 transition">Dashboard</a>
-                <span>&bull;</span>
-                <a href="{{ route('qr.library') }}" class="hover:text-slate-800 transition">QR Library</a>
-                <span>&bull;</span>
-                <span class="text-slate-800 font-semibold">{{ Str::limit($qrCode->title ?: $qrCode->public_id, 30) }}</span>
-            </div>
-            <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Export & Print Center</h1>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $qrCode->is_dynamic ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h4 fw-bold text-dark mb-0">Export &amp; Print Center</h1>
+                <span class="badge {{ $qrCode->is_dynamic ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-light text-secondary border' }} px-2.5 py-1 rounded-pill small">
                     {{ $qrCode->is_dynamic ? 'Dynamic QR' : 'Static QR' }}
                 </span>
             </div>
-            <p class="text-sm text-slate-500 mt-0.5">Generate high-resolution image exports (PNG, SVG, JPG) and print-ready multi-QR sticker sheets.</p>
+            <p class="text-muted small mb-0">
+                Generate high-resolution image exports (PNG, SVG, JPG) and print-ready multi-QR sticker sheets for <strong>{{ $qrCode->title ?: $qrCode->public_id }}</strong>.
+            </p>
         </div>
 
-        <div class="flex items-center gap-2">
-            <a href="{{ route('qr.analytics.show', $qrCode) }}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 shadow-sm transition">
-                <svg class="w-4 h-4 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                View Analytics
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ route('qr.analytics.show', $qrCode) }}" class="btn btn-outline-secondary btn-sm shadow-xs d-inline-flex align-items-center gap-1.5 bg-white">
+                <i class="bi bi-graph-up-arrow text-primary"></i>
+                <span>Analytics</span>
             </a>
-            <a href="{{ route('qr.library') }}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 shadow-sm transition">
-                &larr; Back to Library
+            <a href="{{ route('qr.library') }}" class="btn btn-light border btn-sm shadow-xs d-inline-flex align-items-center gap-1.5">
+                <i class="bi bi-arrow-left"></i>
+                <span>QR Library</span>
             </a>
         </div>
     </div>
 
     <!-- Mode Selector Tabs -->
-    <div class="flex items-center gap-2 border-b border-slate-200">
-        <button type="button" @click="activeTab = 'single'" :class="activeTab === 'single' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="py-3 px-4 border-b-2 text-sm flex items-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            Single File Export (PNG, SVG, JPG, PDF)
-        </button>
-        <button type="button" @click="activeTab = 'sheet'" :class="activeTab === 'sheet' ? 'border-indigo-600 text-indigo-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="py-3 px-4 border-b-2 text-sm flex items-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-            Multi-QR Print Sheet Studio (Stickers / Badges)
-        </button>
-    </div>
+    <ul class="nav nav-pills gap-2 p-1.5 bg-white border rounded-3 mb-4 shadow-xs" role="tablist">
+        <li class="nav-item flex-fill text-center">
+            <button type="button" class="nav-link w-100 py-2.5 d-flex align-items-center justify-content-center gap-2 font-medium"
+                    :class="activeTab === 'single' ? 'active shadow-xs' : 'text-secondary'"
+                    @click="activeTab = 'single'">
+                <i class="bi bi-file-earmark-arrow-down fs-6"></i>
+                <span>Single File Export (PNG, SVG, JPG, PDF)</span>
+            </button>
+        </li>
+        <li class="nav-item flex-fill text-center">
+            <button type="button" class="nav-link w-100 py-2.5 d-flex align-items-center justify-content-center gap-2 font-medium"
+                    :class="activeTab === 'sheet' ? 'active shadow-xs' : 'text-secondary'"
+                    @click="activeTab = 'sheet'">
+                <i class="bi bi-grid-3x3 fs-6"></i>
+                <span>Multi-QR Print Sheet Studio (Stickers / Badges)</span>
+            </button>
+        </li>
+    </ul>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <div class="row g-4">
         <!-- Left Column: Live QR Preview & Specs (5 Cols) -->
-        <div class="lg:col-span-5 space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col items-center">
-                <div class="w-full flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live Preview</span>
-                    <span class="text-xs font-medium text-slate-500">Design Preserved</span>
+        <div class="col-lg-5">
+            <div class="card border shadow-sm rounded-4 bg-white sticky-top" style="top: 80px;">
+                <div class="card-header bg-white border-bottom py-3 px-4 d-flex align-items-center justify-content-between">
+                    <span class="fs-8 fw-bold text-uppercase text-muted tracking-wider">Live Preview</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Design Preserved</span>
                 </div>
 
-                <div class="p-6 bg-slate-50/70 border border-slate-100 rounded-xl flex items-center justify-center max-w-full overflow-hidden shadow-inner">
-                    <div class="w-64 h-64 flex items-center justify-center">
-                        {!! $svgPreview !!}
+                <div class="card-body p-4 text-center">
+                    <div class="p-4 bg-light rounded-4 border d-inline-flex align-items-center justify-content-center shadow-inner mx-auto mb-3" style="max-width: 100%;">
+                        <div style="width: 260px; height: 260px; display: flex; align-items: center; justify-content: center;">
+                            {!! $svgPreview !!}
+                        </div>
                     </div>
-                </div>
 
-                <!-- Info Table -->
-                <div class="w-full mt-6 space-y-2 text-xs">
-                    <div class="flex justify-between py-1.5 border-b border-slate-100">
-                        <span class="text-slate-500">Title</span>
-                        <span class="font-medium text-slate-800">{{ $qrCode->title ?: 'Untitled' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-100">
-                        <span class="text-slate-500">Public Identifier</span>
-                        <span class="font-mono font-medium text-slate-800">{{ $qrCode->public_id }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-100">
-                        <span class="text-slate-500">Type</span>
-                        <span class="font-medium text-slate-800 uppercase">{{ $qrCode->type }}</span>
-                    </div>
-                    @if($qrCode->is_dynamic)
-                        <div class="flex justify-between py-1.5 border-b border-slate-100">
-                            <span class="text-slate-500">Short Redirect</span>
-                            <a href="{{ $qrCode->short_url }}" target="_blank" class="font-mono text-indigo-600 hover:underline truncate max-w-[200px]">{{ $qrCode->short_url }}</a>
-                        </div>
-                        <div class="flex justify-between py-1.5 border-b border-slate-100">
-                            <span class="text-slate-500">Target Destination</span>
-                            <span class="text-slate-700 truncate max-w-[200px]" title="{{ $qrCode->destination_url }}">{{ $qrCode->destination_url }}</span>
-                        </div>
-                    @else
-                        <div class="flex justify-between py-1.5 border-b border-slate-100">
-                            <span class="text-slate-500">Payload</span>
-                            <span class="text-slate-700 truncate max-w-[200px]" title="{{ $qrCode->static_payload }}">{{ $qrCode->static_payload }}</span>
-                        </div>
-                    @endif
-                    <div class="flex justify-between py-1.5">
-                        <span class="text-slate-500">Error Correction</span>
-                        <span class="font-semibold text-slate-800">{{ $qrCode->design?->error_correction ?? 'M' }} {{ $qrCode->design?->logo_path ? '(Upgraded to H for Logo)' : '' }}</span>
+                    <!-- QR Details Specifications Table -->
+                    <div class="table-responsive text-start mt-3">
+                        <table class="table table-sm table-borderless fs-8 mb-0">
+                            <tbody>
+                                <tr class="border-bottom">
+                                    <td class="text-muted ps-0">Name / Title</td>
+                                    <td class="text-end fw-semibold text-dark pe-0">{{ $qrCode->title ?: 'Untitled' }}</td>
+                                </tr>
+                                <tr class="border-bottom">
+                                    <td class="text-muted ps-0">Public ID</td>
+                                    <td class="text-end font-monospace text-dark pe-0">{{ $qrCode->public_id }}</td>
+                                </tr>
+                                <tr class="border-bottom">
+                                    <td class="text-muted ps-0">Payload Type</td>
+                                    <td class="text-end fw-bold text-primary text-uppercase pe-0">{{ $qrCode->type }}</td>
+                                </tr>
+                                @if($qrCode->is_dynamic)
+                                    <tr class="border-bottom">
+                                        <td class="text-muted ps-0">Short Redirect</td>
+                                        <td class="text-end font-monospace pe-0">
+                                            <a href="{{ $qrCode->short_url }}" target="_blank" class="text-primary text-decoration-none">{{ $qrCode->short_url }}</a>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-bottom">
+                                        <td class="text-muted ps-0">Destination URL</td>
+                                        <td class="text-end text-truncate pe-0" style="max-width: 200px;" title="{{ $qrCode->destination_url }}">{{ $qrCode->destination_url }}</td>
+                                    </tr>
+                                @else
+                                    <tr class="border-bottom">
+                                        <td class="text-muted ps-0">Content Payload</td>
+                                        <td class="text-end text-truncate pe-0" style="max-width: 200px;" title="{{ $qrCode->static_payload }}">{{ $qrCode->static_payload }}</td>
+                                    </tr>
+                                @endif
+                                <tr>
+                                    <td class="text-muted ps-0">Error Correction</td>
+                                    <td class="text-end fw-semibold text-dark pe-0">
+                                        Level {{ $qrCode->design?->error_correction ?? 'M' }}
+                                        @if($qrCode->design?->logo_path)
+                                            <span class="text-muted fs-9">(Upgraded to H for logo)</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Right Column: Settings & Download Controls (7 Cols) -->
-        <div class="lg:col-span-7">
+        <!-- Right Column: Settings & Controls (7 Cols) -->
+        <div class="col-lg-7">
             <!-- TAB 1: Single File Export -->
-            <div x-show="activeTab === 'single'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-                <!-- Step 1: Format Selector -->
-                <div>
-                    <label class="block text-sm font-semibold text-slate-800 mb-2">Select Export Format</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <button type="button" @click="format = 'png'" :class="format === 'png' ? 'border-indigo-600 ring-2 ring-indigo-100 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300 bg-white'" class="p-3 text-left border rounded-xl transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-800">PNG</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">Raster</span>
-                            </div>
-                            <span class="text-[11px] text-slate-500 mt-1">High-Res, Alpha transparency</span>
-                        </button>
+            <div x-show="activeTab === 'single'" class="card border shadow-sm rounded-4 bg-white p-4">
+                <div class="mb-4">
+                    <h5 class="fw-bold text-dark mb-1">Single Format Export</h5>
+                    <p class="text-secondary small mb-0">Select your preferred image or document format, adjust pixel dimensions, and download immediately.</p>
+                </div>
 
-                        <button type="button" @click="format = 'svg'" :class="format === 'svg' ? 'border-indigo-600 ring-2 ring-indigo-100 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300 bg-white'" class="p-3 text-left border rounded-xl transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-800">SVG</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">Vector</span>
-                            </div>
-                            <span class="text-[11px] text-slate-500 mt-1">Infinitely scalable, print & web</span>
-                        </button>
-
-                        <button type="button" @click="format = 'jpg'" :class="format === 'jpg' ? 'border-indigo-600 ring-2 ring-indigo-100 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300 bg-white'" class="p-3 text-left border rounded-xl transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-800">JPG</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">Raster</span>
-                            </div>
-                            <span class="text-[11px] text-slate-500 mt-1">Universal image, solid bg</span>
-                        </button>
-
-                        <button type="button" @click="format = 'pdf'" :class="format === 'pdf' ? 'border-indigo-600 ring-2 ring-indigo-100 bg-indigo-50/40' : 'border-slate-200 hover:border-slate-300 bg-white'" class="p-3 text-left border rounded-xl transition flex flex-col justify-between">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-800">PDF</span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold">Document</span>
-                            </div>
-                            <span class="text-[11px] text-slate-500 mt-1">Single-page printable card</span>
-                        </button>
+                <!-- Format Selection Grid -->
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-2">1. Choose Format</label>
+                    <div class="row g-2">
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="format = 'png'"
+                                    :class="format === 'png' ? 'btn-primary border-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 p-3 text-start rounded-3 transition-all d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between w-100 mb-2">
+                                    <span class="fw-bold fs-7">PNG</span>
+                                    <span class="badge bg-success-subtle text-success fs-9 rounded-pill">Raster</span>
+                                </div>
+                                <span class="fs-9 opacity-75">Transparent background, High-Res</span>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="format = 'svg'"
+                                    :class="format === 'svg' ? 'btn-primary border-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 p-3 text-start rounded-3 transition-all d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between w-100 mb-2">
+                                    <span class="fw-bold fs-7">SVG</span>
+                                    <span class="badge bg-info-subtle text-info fs-9 rounded-pill">Vector</span>
+                                </div>
+                                <span class="fs-9 opacity-75">Infinitely scalable, crisp vector</span>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="format = 'jpg'"
+                                    :class="format === 'jpg' ? 'btn-primary border-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 p-3 text-start rounded-3 transition-all d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between w-100 mb-2">
+                                    <span class="fw-bold fs-7">JPG</span>
+                                    <span class="badge bg-warning-subtle text-warning fs-9 rounded-pill">Photo</span>
+                                </div>
+                                <span class="fs-9 opacity-75">Universal photo format, solid bg</span>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="format = 'pdf'"
+                                    :class="format === 'pdf' ? 'btn-primary border-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 p-3 text-start rounded-3 transition-all d-flex flex-column justify-content-between h-100">
+                                <div class="d-flex align-items-center justify-content-between w-100 mb-2">
+                                    <span class="fw-bold fs-7">PDF</span>
+                                    <span class="badge bg-danger-subtle text-danger fs-9 rounded-pill">Doc</span>
+                                </div>
+                                <span class="fs-9 opacity-75">Single printable specification card</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Step 2: Dimensions / Resolution (for PNG/JPG) -->
-                <div x-show="format === 'png' || format === 'jpg'" class="space-y-3">
-                    <label class="block text-sm font-semibold text-slate-800">Dimension & Resolution Preset</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="size" value="small" x-model="size" class="sr-only">
-                            <div :class="size === 'small' ? 'border-indigo-600 bg-indigo-50/40 font-semibold text-indigo-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                                <div>Small</div>
-                                <div class="text-[10px] text-slate-500 font-normal">300 × 300 px</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer">
-                            <input type="radio" name="size" value="medium" x-model="size" class="sr-only">
-                            <div :class="size === 'medium' ? 'border-indigo-600 bg-indigo-50/40 font-semibold text-indigo-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                                <div>Medium</div>
-                                <div class="text-[10px] text-slate-500 font-normal">600 × 600 px</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer">
-                            <input type="radio" name="size" value="large" x-model="size" class="sr-only">
-                            <div :class="size === 'large' ? 'border-indigo-600 bg-indigo-50/40 font-semibold text-indigo-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                                <div>Large</div>
-                                <div class="text-[10px] text-slate-500 font-normal">1200 × 1200 px</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer">
-                            <input type="radio" name="size" value="print" x-model="size" class="sr-only">
-                            <div :class="size === 'print' ? 'border-indigo-600 bg-indigo-50/40 font-semibold text-indigo-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                                <div>Print Ultra</div>
-                                <div class="text-[10px] text-slate-500 font-normal">2400 px (300 DPI)</div>
-                            </div>
-                        </label>
+                <!-- Dimension Presets (for PNG/JPG) -->
+                <div x-show="format === 'png' || format === 'jpg'" class="mb-4">
+                    <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-2">2. Pixel Resolution Preset</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="size = 'small'"
+                                    :class="size === 'small' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">Small</div>
+                                <div class="fs-9 opacity-75">300 × 300 px</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="size = 'medium'"
+                                    :class="size === 'medium' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">Medium</div>
+                                <div class="fs-9 opacity-75">600 × 600 px</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="size = 'large'"
+                                    :class="size === 'large' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">Large</div>
+                                <div class="fs-9 opacity-75">1200 × 1200 px</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <button type="button" @click="size = 'print'"
+                                    :class="size === 'print' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">Print Ultra</div>
+                                <div class="fs-9 opacity-75">2400 px (300 DPI)</div>
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- Custom Dimension Slider -->
-                    <div class="pt-2 flex items-center gap-3">
-                        <label class="text-xs font-medium text-slate-600">Custom Size:</label>
-                        <input type="range" min="100" max="3000" step="50" x-model="customSize" @input="size = 'custom'" class="w-48 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                        <span class="text-xs font-mono font-medium text-slate-800" x-text="`${customSize}px`"></span>
-                    </div>
-                </div>
-
-                <!-- Step 3: Design Inclusions -->
-                <div class="space-y-3 pt-2 border-t border-slate-100">
-                    <label class="block text-sm font-semibold text-slate-800">Export Modifiers</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs" :class="{'opacity-50 pointer-events-none': format !== 'png'}">
-                            <input type="checkbox" x-model="transparent" :disabled="format !== 'png'" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <div>
-                                <span class="font-medium text-slate-800">Transparent BG</span>
-                                <p class="text-[10px] text-slate-500">PNG only, removes background</p>
-                            </div>
-                        </label>
-
-                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
-                            <input type="checkbox" x-model="withLogo" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <div>
-                                <span class="font-medium text-slate-800">Include Logo</span>
-                                <p class="text-[10px] text-slate-500">If center logo is configured</p>
-                            </div>
-                        </label>
-
-                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
-                            <input type="checkbox" x-model="withFrame" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <div>
-                                <span class="font-medium text-slate-800">Include Frame</span>
-                                <p class="text-[10px] text-slate-500">Preserve call-to-action banner</p>
-                            </div>
-                        </label>
+                    <!-- Custom Size Slider -->
+                    <div class="p-3 bg-light rounded-3 border d-flex align-items-center gap-3">
+                        <label class="small fw-semibold text-secondary mb-0 flex-shrink-0">Custom Size:</label>
+                        <input type="range" class="form-range flex-grow-1" min="100" max="3000" step="50" x-model="customSize" @input="size = 'custom'">
+                        <span class="badge bg-white border text-dark font-monospace px-2.5 py-1.5 flex-shrink-0" x-text="`${customSize}px`"></span>
                     </div>
                 </div>
 
-                <!-- Download Action Button -->
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div class="text-xs text-slate-500">
-                        Ready to download: <span class="font-semibold uppercase text-slate-800" x-text="format"></span>
+                <!-- Export Modifiers -->
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-2">3. Design Options</label>
+                    <div class="row g-2">
+                        <div class="col-sm-4">
+                            <div class="form-check p-3 border rounded-3 bg-light h-100" :class="{'opacity-50': format !== 'png'}">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="checkTransparent" x-model="transparent" :disabled="format !== 'png'">
+                                <label class="form-check-label small fw-semibold text-dark" for="checkTransparent">
+                                    Transparent BG
+                                    <span class="d-block text-muted fs-9 fw-normal">PNG only, removes background</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-check p-3 border rounded-3 bg-light h-100">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="checkLogo" x-model="withLogo">
+                                <label class="form-check-label small fw-semibold text-dark" for="checkLogo">
+                                    Include Logo
+                                    <span class="d-block text-muted fs-9 fw-normal">If center logo is configured</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-check p-3 border rounded-3 bg-light h-100">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="checkFrame" x-model="withFrame">
+                                <label class="form-check-label small fw-semibold text-dark" for="checkFrame">
+                                    Include Frame
+                                    <span class="d-block text-muted fs-9 fw-normal">Call-to-action banner</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                    <div class="small text-muted">
+                        Selected: <strong class="text-dark text-uppercase" x-text="format"></strong>
                         <span x-show="format === 'png' || format === 'jpg'" x-text="` (${size === 'custom' ? customSize : size}px)`"></span>
                     </div>
 
-                    <a :href="downloadUrl" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm hover:shadow transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <span>Download <span class="uppercase" x-text="format"></span> File</span>
+                    <a :href="downloadUrl" class="btn btn-primary px-4 py-2.5 shadow-sm d-inline-flex align-items-center gap-2 rounded-3">
+                        <i class="bi bi-download"></i>
+                        <span>Download <span class="text-uppercase" x-text="format"></span> File</span>
                     </a>
                 </div>
             </div>
 
             <!-- TAB 2: Multi-QR Print Sheet Studio -->
-            <div x-show="activeTab === 'sheet'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">Multi-QR Print Sheet Builder</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Generate print-ready PDF sticker sheets, product labels, or table tent cards with customizable cut lines.</p>
+            <div x-show="activeTab === 'sheet'" class="card border shadow-sm rounded-4 bg-white p-4">
+                <div class="mb-4">
+                    <h5 class="fw-bold text-dark mb-1">Multi-QR Print Sheet Builder</h5>
+                    <p class="text-secondary small mb-0">Generate print-ready A4 or US Letter PDF sticker sheets, product cards, or badges with customizable cut lines.</p>
                 </div>
 
                 <!-- Step 1: Paper Format & Orientation -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Paper Size</label>
-                        <select x-model="paperSize" class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500">
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-1">Paper Size</label>
+                        <select class="form-select form-select-sm" x-model="paperSize">
                             <option value="a4">A4 (210 × 297 mm)</option>
                             <option value="letter">US Letter (8.5 × 11 in)</option>
                             <option value="a5">A5 (148 × 210 mm)</option>
                         </select>
                     </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Orientation</label>
-                        <select x-model="orientation" class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-1">Orientation</label>
+                        <select class="form-select form-select-sm" x-model="orientation">
                             <option value="portrait">Portrait</option>
                             <option value="landscape">Landscape</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Step 2: Grid Layout Presets -->
-                <div class="space-y-2">
-                    <label class="block text-xs font-semibold text-slate-700">Grid Layout & Sticker Density</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                        <button type="button" @click="grid = '1x1'; copies = 1;" :class="grid === '1x1' ? 'border-indigo-600 bg-indigo-50/50 font-semibold text-indigo-900' : 'border-slate-200 hover:bg-slate-50 text-slate-700'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                            <div class="font-bold">1 × 1</div>
-                            <div class="text-[10px] text-slate-500">Poster / Stand</div>
-                        </button>
-
-                        <button type="button" @click="grid = '2x2'; copies = 4;" :class="grid === '2x2' ? 'border-indigo-600 bg-indigo-50/50 font-semibold text-indigo-900' : 'border-slate-200 hover:bg-slate-50 text-slate-700'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                            <div class="font-bold">2 × 2 (4/pg)</div>
-                            <div class="text-[10px] text-slate-500">Table Tents</div>
-                        </button>
-
-                        <button type="button" @click="grid = '2x3'; copies = 6;" :class="grid === '2x3' ? 'border-indigo-600 bg-indigo-50/50 font-semibold text-indigo-900' : 'border-slate-200 hover:bg-slate-50 text-slate-700'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                            <div class="font-bold">2 × 3 (6/pg)</div>
-                            <div class="text-[10px] text-slate-500">Badges / Inserts</div>
-                        </button>
-
-                        <button type="button" @click="grid = '3x4'; copies = 12;" :class="grid === '3x4' ? 'border-indigo-600 bg-indigo-50/50 font-semibold text-indigo-900' : 'border-slate-200 hover:bg-slate-50 text-slate-700'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                            <div class="font-bold">3 × 4 (12/pg)</div>
-                            <div class="text-[10px] text-slate-500">Medium Stickers</div>
-                        </button>
-
-                        <button type="button" @click="grid = '4x6'; copies = 24;" :class="grid === '4x6' ? 'border-indigo-600 bg-indigo-50/50 font-semibold text-indigo-900' : 'border-slate-200 hover:bg-slate-50 text-slate-700'" class="p-2.5 text-center border rounded-lg text-xs transition">
-                            <div class="font-bold">4 × 6 (24/pg)</div>
-                            <div class="text-[10px] text-slate-500">Compact Stickers</div>
-                        </button>
+                <!-- Step 2: Grid Density -->
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-2">Grid Density & Layout</label>
+                    <div class="row g-2">
+                        <div class="col-6 col-sm">
+                            <button type="button" @click="grid = '1x1'; copies = 1;"
+                                    :class="grid === '1x1' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">1 × 1</div>
+                                <div class="fs-9 opacity-75">Poster / Stand</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm">
+                            <button type="button" @click="grid = '2x2'; copies = 4;"
+                                    :class="grid === '2x2' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">2 × 2</div>
+                                <div class="fs-9 opacity-75">4 Table Cards</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm">
+                            <button type="button" @click="grid = '2x3'; copies = 6;"
+                                    :class="grid === '2x3' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">2 × 3</div>
+                                <div class="fs-9 opacity-75">6 Badges</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm">
+                            <button type="button" @click="grid = '3x4'; copies = 12;"
+                                    :class="grid === '3x4' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">3 × 4</div>
+                                <div class="fs-9 opacity-75">12 Stickers</div>
+                            </button>
+                        </div>
+                        <div class="col-6 col-sm">
+                            <button type="button" @click="grid = '4x6'; copies = 24;"
+                                    :class="grid === '4x6' ? 'btn-primary' : 'btn-outline-light text-dark border'"
+                                    class="btn w-100 py-2.5 px-2 text-center rounded-3">
+                                <div class="fw-bold small">4 × 6</div>
+                                <div class="fs-9 opacity-75">24 Mini Stickers</div>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Step 3: Copies & Layout Options -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Total Copies</label>
-                        <input type="number" min="1" max="96" x-model.number="copies" class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500">
-                        <span class="text-[11px] text-slate-400 mt-1 block">Fills multiple pages if copies exceed single-page grid.</span>
+                <!-- Step 3: Copies & Margin -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-1">Total Copies to Print</label>
+                        <input type="number" min="1" max="96" class="form-control form-control-sm" x-model.number="copies">
+                        <small class="text-muted fs-9 d-block mt-1">Automatically splits into multiple pages if needed.</small>
                     </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Page Margins</label>
-                        <select x-model="margin" class="w-full text-xs rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-indigo-500">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-dark text-uppercase fs-9 mb-1">Page Margin</label>
+                        <select class="form-select form-select-sm" x-model="margin">
                             <option value="compact">Compact (6 mm)</option>
                             <option value="standard">Standard (10 mm)</option>
                             <option value="relaxed">Relaxed (16 mm)</option>
@@ -328,27 +383,30 @@
                 </div>
 
                 <!-- Step 4: Cut Lines & Labels Checkboxes -->
-                <div class="flex flex-wrap items-center gap-6 pt-2">
-                    <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                        <input type="checkbox" x-model="cutLines" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span>Show Dashed Cut Lines</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                        <input type="checkbox" x-model="showLabel" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span>Show Title & URL Below QR</span>
-                    </label>
+                <div class="p-3 bg-light rounded-3 border d-flex flex-wrap gap-4 mb-4">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="checkCutLines" x-model="cutLines">
+                        <label class="form-check-label small fw-semibold text-dark" for="checkCutLines">
+                            Show Dashed Cut Lines
+                        </label>
+                    </div>
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="checkShowLabel" x-model="showLabel">
+                        <label class="form-check-label small fw-semibold text-dark" for="checkShowLabel">
+                            Show Title &amp; URL Below Each Code
+                        </label>
+                    </div>
                 </div>
 
-                <!-- Print Sheet Actions -->
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <button type="button" @click="window.open(printSheetUrl, '_blank')" class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 transition shadow-sm">
-                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                        <span>Preview PDF Sheet</span>
+                <!-- Print Actions -->
+                <div class="pt-3 border-top d-flex align-items-center justify-content-between">
+                    <button type="button" @click="window.open(printSheetUrl, '_blank')" class="btn btn-outline-secondary btn-sm shadow-xs d-inline-flex align-items-center gap-1.5 bg-white">
+                        <i class="bi bi-eye"></i>
+                        <span>Preview Sheet</span>
                     </button>
 
-                    <a :href="printSheetUrl" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl shadow-sm hover:shadow transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <a :href="printSheetUrl" class="btn btn-primary px-4 py-2.5 shadow-sm d-inline-flex align-items-center gap-2 rounded-3">
+                        <i class="bi bi-printer"></i>
                         <span>Download Print Sheet (PDF)</span>
                     </a>
                 </div>

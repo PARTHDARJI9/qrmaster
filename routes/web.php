@@ -8,6 +8,7 @@ use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\QRAnalyticsController;
 use App\Http\Controllers\QRBulkStudioController;
+use App\Http\Controllers\QRExportController;
 use App\Http\Controllers\QRFileDeliveryController;
 use App\Http\Controllers\QRRedirectController;
 use App\Http\Controllers\QRStudioController;
@@ -52,6 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr/analytics', [QRAnalyticsController::class, 'index'])->name('qr.analytics.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
     Route::get('/qr/{qrCode}/analytics', [QRAnalyticsController::class, 'show'])->name('qr.analytics.show');
+    Route::get('/qr/{qrCode}/export', [QRExportController::class, 'show'])->name('qr.export.show');
+    Route::get('/qr/{qrCode}/export/download', [QRExportController::class, 'download'])->name('qr.export.download');
+    Route::get('/qr/{qrCode}/export/print-sheet', [QRExportController::class, 'downloadPrintSheet'])->name('qr.export.print-sheet');
     Route::get('/qr/{qrCode}/download-file/{format?}', [QRStudioController::class, 'downloadFile'])->name('qr.download.file');
     Route::put('/qr/{qrCode}/destination', [QRStudioController::class, 'updateDestination'])->name('qr.destination.update');
     Route::patch('/qr/{qrCode}/status', [QRStudioController::class, 'updateStatus'])->name('qr.status.update');

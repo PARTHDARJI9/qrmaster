@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\QRCode as QRCodeModel;
+use App\Services\QR\QRExportService;
 use App\Services\QR\QRDestinationManager;
 use App\Services\QR\QRGeneratorService;
 use Illuminate\Http\RedirectResponse;
@@ -34,10 +35,12 @@ class QRStudioController extends Controller
     }
 
     /**
-     * Download the specified QR code in requested format (svg or eps).
+     * Download the specified QR code in requested format (png, svg, jpg, pdf, or eps).
      */
-    public function downloadFile(QRCodeModel $qrCode, string $format = 'svg'): Response|StreamedResponse
+    public function downloadFile(QRCodeModel $qrCode, string $format = 'svg', ?QRExportService $exportService = null): Response|StreamedResponse
     {
+        $format = strtolower($format);
+        $exportService = $exportService ?? app(QRExportService::class);
         $filename = "{$qrCode->public_id}.{$format}";
 
         if ($format === 'eps') {
@@ -49,11 +52,10 @@ class QRStudioController extends Controller
             ]);
         }
 
-        // Default: Vector SVG
-        $svgContent = $this->generatorService->generateForModel($qrCode);
+        $export = $exportService->exportSingle($qrCode, $format);
 
-        return response($svgContent, 200, [
-            'Content-Type' => 'image/svg+xml',
+        return response($export['content'], 200, [
+            'Content-Type' => $export['mime'],
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ]);
     }

@@ -875,6 +875,10 @@
                                     <i class="bi bi-file-earmark-image"></i>
                                     <span>Download High-Res</span>
                                 </a>
+                                <a href="{{ route('qr.export.show', ['qrCode' => $savedQrCodeId]) }}" class="btn btn-outline-dark d-inline-flex align-items-center gap-2 px-3 py-2 shadow-xs bg-white">
+                                    <i class="bi bi-printer"></i>
+                                    <span>Print Sheets & Custom Formats</span>
+                                </a>
                             @endif
 
                             <button type="button" onclick="navigator.clipboard.writeText(`{{ addslashes($payload) }}`); alert('QR payload copied to clipboard!');" class="btn btn-light border d-inline-flex align-items-center gap-2 px-3 py-2">

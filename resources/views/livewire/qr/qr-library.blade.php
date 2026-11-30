@@ -411,15 +411,15 @@
                                         <span class="fw-semibold text-dark">{{ number_format($qr->scan_count) }}</span> scans
                                     </div>
                                     <div class="d-flex align-items-center gap-1">
-                                        <a href="{{ route('qr.download.file', [$qr, 'svg']) }}"
+                                        <a href="{{ route('qr.export.show', $qr) }}"
                                            class="btn btn-outline-primary btn-xs rounded shadow-xs"
-                                           title="Download Vector SVG">
-                                            <i class="bi bi-download me-0.5"></i> SVG
+                                           title="Export Center (PNG, SVG, JPG, Print Sheet)">
+                                            <i class="bi bi-printer me-0.5"></i> Export
                                         </a>
-                                        <a href="{{ route('qr.download.file', [$qr, 'eps']) }}"
-                                           class="btn btn-outline-secondary btn-xs rounded shadow-xs"
-                                           title="Download Print EPS">
-                                            EPS
+                                        <a href="{{ route('qr.download.file', [$qr, 'svg']) }}"
+                                           class="btn btn-light border btn-xs rounded shadow-xs"
+                                           title="Download Vector SVG">
+                                            <i class="bi bi-download"></i>
                                         </a>
                                     </div>
                                 </div>
@@ -524,6 +524,7 @@
                                                     <li><button class="dropdown-item text-success" wire:click="restore({{ $qr->id }})"><i class="bi bi-arrow-counterclockwise me-2"></i> Restore</button></li>
                                                     <li><button class="dropdown-item text-danger" wire:click="forceDelete({{ $qr->id }})" onclick="return confirm('Permanently delete this QR?')"><i class="bi bi-trash3 me-2"></i> Delete Forever</button></li>
                                                 @else
+                                                    <li><a class="dropdown-item" href="{{ route('qr.export.show', $qr->id) }}"><i class="bi bi-printer me-2 text-indigo"></i> Export & Print Center</a></li>
                                                     <li><a class="dropdown-item" href="{{ route('qr.analytics.show', $qr->id) }}"><i class="bi bi-graph-up me-2 text-primary"></i> View Analytics</a></li>
                                                 <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
                                                     @if ($qr->isDynamic())

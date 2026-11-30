@@ -331,6 +331,11 @@ class QRCode extends Model
     /**
      * Determine the actual raw payload to be encoded into the QR matrix.
      */
+    public function getTitleAttribute(): ?string
+    {
+        return $this->name;
+    }
+
     public function getEffectivePayload(): string
     {
         if ($this->isDynamic()) {

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\QRMASTER;
 
-use App\Livewire\QR\BulkQrGenerator;
+use App\Livewire\Qr\BulkQrGenerator;
 use App\Models\QRCode;
 use App\Models\UploadedFile;
 use App\Models\User;

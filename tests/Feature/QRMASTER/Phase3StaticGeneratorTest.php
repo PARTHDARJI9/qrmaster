@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\QRMASTER;
 
-use App\Livewire\QR\CreateQrWizard;
+use App\Livewire\Qr\CreateQrWizard;
 use App\Models\QRCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;

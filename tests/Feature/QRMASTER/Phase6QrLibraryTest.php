@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\QRMASTER;
 
-use App\Livewire\QR\QrLibrary;
+use App\Livewire\Qr\QrLibrary;
 use App\Models\QRCategory;
 use App\Models\QRCode;
 use App\Models\QRDesign;

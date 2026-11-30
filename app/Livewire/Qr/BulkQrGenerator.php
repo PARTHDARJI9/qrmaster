@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\QR;
+namespace App\Livewire\Qr;
 
 use App\Models\QRCategory;
 use App\Models\QRFolder;

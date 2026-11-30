@@ -490,6 +490,22 @@
                                     @error('socialHandle') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                 </div>
                             </div>
+
+                        <!-- Type: PDF / Image / Document File -->
+                        @elseif (in_array($type, ['pdf', 'image', 'document', 'file']))
+                            <div class="mb-3">
+                                <label for="fileUploadInput" class="form-label fw-semibold small text-dark">
+                                    Upload File (PDF, Image, or Document) <span class="text-danger">*</span>
+                                </label>
+                                <input type="file" id="fileUploadInput" wire:model="fileUpload" class="form-control @error('fileUpload') is-invalid @enderror" accept=".pdf,.jpg,.jpeg,.png,.webp,.svg,.doc,.docx,.xls,.xlsx,.txt">
+                                @error('fileUpload') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                                <div wire:loading wire:target="fileUpload" class="text-primary small mt-1">
+                                    <span class="spinner-border spinner-border-sm me-1"></span> Uploading &amp; preparing file...
+                                </div>
+                                <small class="text-muted fs-9 mt-1 d-block">
+                                    Allowed formats: PDF, JPEG, PNG, WebP, SVG, Word, Excel, Text (Max 25MB). Controlled file URLs ensure safety and tracking.
+                                </small>
+                            </div>
                         @endif
 
                         <!-- Wizard Step Actions -->

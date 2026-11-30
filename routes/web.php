@@ -7,6 +7,8 @@ use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\QRAnalyticsController;
+use App\Http\Controllers\QRBulkStudioController;
+use App\Http\Controllers\QRFileDeliveryController;
 use App\Http\Controllers\QRRedirectController;
 use App\Http\Controllers\QRStudioController;
 use App\Http\Controllers\RedirectController;
@@ -16,6 +18,10 @@ use Illuminate\Support\Facades\Route;
 
 // Health check endpoint
 Route::get('/health', HealthCheckController::class)->name('health');
+
+// Controlled File Serving for File-based QR Codes
+Route::get('/f/{uuid}', [QRFileDeliveryController::class, 'serve'])->name('qr.file.serve');
+Route::get('/f/{uuid}/download', [QRFileDeliveryController::class, 'download'])->name('qr.file.download');
 
 // Root route
 Route::get('/', function () {
@@ -41,6 +47,8 @@ Route::middleware('auth')->group(function () {
     // QR Codes & UTM Builder
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
     Route::get('/qr/library', [QRStudioController::class, 'library'])->name('qr.library');
+    Route::get('/qr/bulk', [QRBulkStudioController::class, 'index'])->name('qr.bulk.index');
+    Route::get('/qr/bulk/download-zip', [QRBulkStudioController::class, 'downloadZip'])->name('qr.bulk.download-zip');
     Route::get('/qr/analytics', [QRAnalyticsController::class, 'index'])->name('qr.analytics.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
     Route::get('/qr/{qrCode}/analytics', [QRAnalyticsController::class, 'show'])->name('qr.analytics.show');

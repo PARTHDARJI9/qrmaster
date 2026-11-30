@@ -100,6 +100,9 @@ class CreateQrWizard extends Component
     public string $locationLat = '21.1702';
     public string $locationLng = '72.8311';
 
+    // File Upload (PDF, Image, Document)
+    public $fileUpload = null;
+
     // Calendar Event
     public string $eventTitle = 'Studio Launch Showcase';
     public string $eventStartDate = '';
@@ -403,6 +406,7 @@ class CreateQrWizard extends Component
                     $rules['socialPlatform'] = 'required|string',
                     $rules['socialHandle'] = 'required|string|min:1',
                 ],
+                'pdf', 'image', 'document', 'file' => $rules['fileUpload'] = 'required|file|max:262144',
                 default => null,
             };
 
@@ -550,6 +554,13 @@ class CreateQrWizard extends Component
 
         $payload = $this->payload;
 
+        $uploadedFileModel = null;
+        if ($this->fileUpload && in_array($this->type, ['pdf', 'image', 'document', 'file'])) {
+            $fileStorageService = app(\App\Services\QR\QRFileStorageService::class);
+            $uploadedFileModel = $fileStorageService->storeFile($this->fileUpload, null, 'public');
+            $payload = route('qr.file.serve', $uploadedFileModel->uuid);
+        }
+
         // 1. Create Design Record
         $design = QRDesign::create([
             'foreground_color' => $this->foregroundColor,
@@ -579,6 +590,11 @@ class CreateQrWizard extends Component
             'design_id' => $design->id,
             'format' => 'svg',
         ]);
+
+        if ($uploadedFileModel) {
+            $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
+            $qrCode->update(['destination_url' => $payload]);
+        }
 
         $design->update(['qr_code_id' => $qrCode->id]);
 

@@ -589,6 +589,7 @@ class CreateQrWizard extends Component
             'status' => 'active',
             'design_id' => $design->id,
             'format' => 'svg',
+            'file_path' => null,
         ]);
 
         if ($uploadedFileModel) {

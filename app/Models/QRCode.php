@@ -35,7 +35,9 @@ class QRCode extends Model
         'mode' => 'static',
         'status' => 'active',
         'scan_count' => 0,
+        'format' => 'svg',
         'is_favorite' => false,
+        'file_path' => null,
     ];
 
     /**

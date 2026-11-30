@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\LinkController;
 use App\Http\Controllers\QRCodeController;
+use App\Http\Controllers\QRAnalyticsController;
 use App\Http\Controllers\QRRedirectController;
 use App\Http\Controllers\QRStudioController;
 use App\Http\Controllers\RedirectController;
@@ -40,7 +41,9 @@ Route::middleware('auth')->group(function () {
     // QR Codes & UTM Builder
     Route::get('/qr', [QRCodeController::class, 'index'])->name('qr.index');
     Route::get('/qr/library', [QRStudioController::class, 'library'])->name('qr.library');
+    Route::get('/qr/analytics', [QRAnalyticsController::class, 'index'])->name('qr.analytics.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
+    Route::get('/qr/{qrCode}/analytics', [QRAnalyticsController::class, 'show'])->name('qr.analytics.show');
     Route::get('/qr/{qrCode}/download-file/{format?}', [QRStudioController::class, 'downloadFile'])->name('qr.download.file');
     Route::put('/qr/{qrCode}/destination', [QRStudioController::class, 'updateDestination'])->name('qr.destination.update');
     Route::patch('/qr/{qrCode}/status', [QRStudioController::class, 'updateStatus'])->name('qr.status.update');

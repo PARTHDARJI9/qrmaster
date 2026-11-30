@@ -320,6 +320,7 @@
                                                 <li><button class="dropdown-item text-success" wire:click="restore({{ $qr->id }})"><i class="bi bi-arrow-counterclockwise me-2"></i> Restore</button></li>
                                                 <li><button class="dropdown-item text-danger" wire:click="forceDelete({{ $qr->id }})" onclick="return confirm('Permanently delete this QR code?')"><i class="bi bi-trash3 me-2"></i> Permanent Delete</button></li>
                                             @else
+                                                <li><a class="dropdown-item" href="{{ route('qr.analytics.show', $qr->id) }}"><i class="bi bi-graph-up me-2 text-primary"></i> View Analytics</a></li>
                                                 <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
                                                 @if ($qr->isDynamic())
                                                     <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Edit Destination</button></li>
@@ -523,7 +524,8 @@
                                                     <li><button class="dropdown-item text-success" wire:click="restore({{ $qr->id }})"><i class="bi bi-arrow-counterclockwise me-2"></i> Restore</button></li>
                                                     <li><button class="dropdown-item text-danger" wire:click="forceDelete({{ $qr->id }})" onclick="return confirm('Permanently delete this QR?')"><i class="bi bi-trash3 me-2"></i> Delete Forever</button></li>
                                                 @else
-                                                    <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
+                                                    <li><a class="dropdown-item" href="{{ route('qr.analytics.show', $qr->id) }}"><i class="bi bi-graph-up me-2 text-primary"></i> View Analytics</a></li>
+                                                <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
                                                     @if ($qr->isDynamic())
                                                         <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Edit Destination</button></li>
                                                     @endif

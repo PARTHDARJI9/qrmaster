@@ -58,6 +58,10 @@
                     <i class="bi bi-plus-circle"></i>
                     <span>Create QR</span>
                 </a>
+                <a href="{{ route('qr.analytics.index') }}" class="ls-nav-link {{ request()->routeIs('qr.analytics.*') ? 'active' : '' }}">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    <span>QR Analytics</span>
+                </a>
                 <a href="{{ route('qr.index') }}" class="ls-nav-link {{ request()->routeIs('qr.index') ? 'active' : '' }}">
                     <i class="bi bi-qr-code"></i>
                     <span>QR Codes</span>

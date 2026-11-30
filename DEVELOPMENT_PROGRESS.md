@@ -192,7 +192,42 @@
 
 ---
 
-## 8. Test Coverage & Verification
+## 8. Phase 7 Implementation Checklist (QR Analytics, Scan Logging & Charts)
 
-- Current Test Suite: 202 tests passing (1025 assertions).
-- Target Test Suite for Phase 7: QR Analytics, Scan Logging & Charts (Chart.js, time series, device/OS/browser, country breakdown).
+- [x] Core QR Analytics Engine & Aggregation Service:
+  - [x] `App\Services\QR\QRAnalyticsService`: Complete aggregation suite for privacy-preserving scan events.
+  - [x] Flexible timeframe resolution: `today`, `yesterday`, `7d`, `30d`, `90d`, `all`, and `custom` (with start and end dates).
+  - [x] KPI metrics computation: Total scans, unique visitor HMAC estimates, repeat scans, mobile traffic share, top performing QR code, top country, and top referrer channel.
+  - [x] Continuous zero-filled time-series generation (`getTimeSeries()`) for total scans and unique visitors.
+  - [x] 24-hour peak scanning distribution (`getHourlyDistribution()`) across 00:00 to 23:00.
+  - [x] Hardware & platform breakdowns: Device categories (`Mobile`, `Desktop`, `Tablet`, `Bot`), Browsers, Operating Systems, Countries, and Referrer domains.
+  - [x] Top QR codes ranking by scan volume and unique visitor count (`getTopQRCodes()`).
+  - [x] Paginated scan event logs (`getRecentScans()`).
+- [x] Analytics Controllers & Interactive Visualizations:
+  - [x] `App\Http\Controllers\QRAnalyticsController`: Handlers for global dashboard (`index`) and per-QR drill-down (`show`).
+  - [x] `resources/views/qr/analytics/index.blade.php`:
+    - [x] Chart.js daily scan activity line chart (Total Scans vs Unique Visitors).
+    - [x] Chart.js device category donut chart.
+    - [x] Chart.js 24-hour hourly scan distribution bar chart.
+    - [x] Progress bar breakdowns for OS, Browsers, Countries, and Referrer channels.
+    - [x] Top QR codes table with direct drill-down links.
+    - [x] Recent scan event log with device badges and HMAC visitor tokens.
+    - [x] Privacy notice emphasizing zero raw IP persistence.
+  - [x] `resources/views/qr/analytics/show.blade.php`:
+    - [x] Per-QR detailed drill-down view with vector QR thumbnail.
+    - [x] Scoped time-series chart, device donut, hourly distribution, and scan limit progress bar.
+    - [x] Paginated audit scan log table specific to the individual QR code.
+    - [x] Destination URL edit modal and quick download shortcuts.
+- [x] Navigation & Library Integration:
+  - [x] Added "QR Analytics" link in the sidebar under "QR Studio".
+  - [x] Integrated "View Analytics" action buttons in QR Library grid and list cards.
+- [x] Automated Testing & Verification:
+  - [x] `tests/Feature/QRMASTER/Phase7QrAnalyticsTest.php` (11 tests, 64 assertions).
+  - [x] Full application test suite passing: 213 tests, 1089 assertions with zero failures.
+
+---
+
+## 9. Test Coverage & Verification
+
+- Current Test Suite: 213 tests passing (1089 assertions).
+- Target Test Suite for Phase 8: File Storage & Bulk Generation Studio (PDF/Image/Document QR codes, batch CSV generation).

@@ -8,6 +8,20 @@ echo "Starting QRMASTER on port ${PORT}..."
 # Substitute PORT in Nginx configuration
 envsubst '${PORT}' < /etc/nginx/nginx.conf.template > /etc/nginx/http.d/default.conf
 
+# Set robust production defaults for session, cache, and logging
+export LOG_CHANNEL=${LOG_CHANNEL:-stderr}
+export SESSION_DRIVER=${SESSION_DRIVER:-file}
+export CACHE_STORE=${CACHE_STORE:-file}
+
+# Intelligent Database Connection Selection:
+# If DB_CONNECTION is unset, sqlite, or if mysql is specified with 127.0.0.1/localhost (no local daemon in container),
+# auto-switch to embedded SQLite so the web app boots smoothly without connection errors.
+if [ -z "${DB_CONNECTION}" ] || [ "${DB_CONNECTION}" = "sqlite" ] || { [ "${DB_CONNECTION}" = "mysql" ] && { [ -z "${DB_HOST}" ] || [ "${DB_HOST}" = "127.0.0.1" ] || [ "${DB_HOST}" = "localhost" ]; }; }; then
+    echo "ℹ️ [QRMASTER] Using SQLite database (/var/www/database/database.sqlite)..."
+    export DB_CONNECTION=sqlite
+    export DB_DATABASE=/var/www/database/database.sqlite
+fi
+
 # Ensure storage, logs, and database directories exist and have full write permissions
 mkdir -p /var/www/storage/logs
 mkdir -p /var/www/storage/framework/cache/data
@@ -24,13 +38,10 @@ mkdir -p /var/www/database
 touch /var/www/storage/logs/laravel.log
 chmod 666 /var/www/storage/logs/laravel.log
 
-# Ensure SQLite file exists if SQLite is active or fallback
-if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] || [ "${DB_HOST}" = "127.0.0.1" -a -z "${DB_PASSWORD}" ]; then
-    if [ ! -f /var/www/database/database.sqlite ]; then
-        touch /var/www/database/database.sqlite
-    fi
-    chmod 666 /var/www/database/database.sqlite
+if [ ! -f /var/www/database/database.sqlite ]; then
+    touch /var/www/database/database.sqlite
 fi
+chmod 666 /var/www/database/database.sqlite
 
 chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache /var/www/database
 chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database
@@ -38,18 +49,22 @@ chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database
 # Create storage symlink
 php artisan storage:link || true
 
-# Run migrations if configured
-if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
-    echo "Running database migrations..."
-    php artisan migrate --force || echo "Migration skipped or database connection pending."
-fi
-
-# Clear old configuration caches to prevent stale keys
+# Clear stale caches before running migrations and caching
 php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
+php artisan cache:clear || true
 
-# Cache configuration, routes, and views in production if possible
+# Run database migrations and seed default administrator
+if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+    echo "Running database migrations..."
+    php artisan migrate --force || echo "Migration note: check database connection."
+    
+    echo "Ensuring initial administrator exists..."
+    php artisan db:seed --class=AdminUserSeeder --force || true
+fi
+
+# Cache configuration, routes, and views in production for high performance
 if [ "${APP_ENV:-production}" = "production" ]; then
     echo "Caching configuration, routes, and views..."
     php artisan config:cache || true
@@ -57,5 +72,5 @@ if [ "${APP_ENV:-production}" = "production" ]; then
     php artisan view:cache || true
 fi
 
-# Execute main process (starts supervisord)
+# Execute main process (starts supervisord: nginx + php-fpm)
 exec "$@"

@@ -62,4 +62,38 @@ class QRDestinationManager
 
         return $qrCode->fresh();
     }
+
+    /**
+     * Get the audit trail history of destination URL changes for a QR code.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, QRRedirectHistory>
+     */
+    public function getHistory(QRCode $qrCode): \Illuminate\Database\Eloquent\Collection
+    {
+        return QRRedirectHistory::where('qr_code_id', $qrCode->id)
+            ->orderByDesc('changed_at')
+            ->get();
+    }
+
+    /**
+     * Rollback the QR code destination to a previous history state.
+     */
+    public function rollbackDestination(QRCode $qrCode, int $historyId): QRCode
+    {
+        /** @var QRRedirectHistory|null $history */
+        $history = QRRedirectHistory::where('qr_code_id', $qrCode->id)
+            ->where('id', $historyId)
+            ->first();
+
+        if (! $history) {
+            throw new InvalidArgumentException('Redirect history entry not found for this QR code.');
+        }
+
+        $targetUrl = $history->previous_destination ?: $history->new_destination;
+        if (empty($targetUrl)) {
+            throw new InvalidArgumentException('Target rollback destination cannot be empty.');
+        }
+
+        return $this->updateDestination($qrCode, $targetUrl);
+    }
 }

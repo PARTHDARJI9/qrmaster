@@ -96,6 +96,10 @@
                     <i class="bi bi-gear"></i>
                     <span>Settings</span>
                 </a>
+                <a href="{{ route('qr.backup.download') }}" class="ls-nav-link" title="Download Full Studio Backup Archive">
+                    <i class="bi bi-cloud-arrow-down"></i>
+                    <span>Studio Backup</span>
+                </a>
                 <a href="{{ route('health') }}" target="_blank" class="ls-nav-link">
                     <i class="bi bi-heart-pulse"></i>
                     <span>System Health</span>

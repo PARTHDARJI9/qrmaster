@@ -319,6 +319,12 @@ class QRCode extends Model
         return $this->hasPassword() && Hash::check($password, $this->password_hash);
     }
 
+    public function setPassword(?string $password): self
+    {
+        $this->password_hash = (! empty($password)) ? Hash::make($password) : null;
+        return $this;
+    }
+
     /**
      * Get the public application redirect URL for dynamic QR codes.
      */

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\QRCode as QRCodeModel;
 use App\Services\QR\QRExportService;
 use App\Services\QR\QRDestinationManager;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Hash;
 use App\Services\QR\QRGeneratorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,5 +88,62 @@ class QRStudioController extends Controller
         $qrCode->update(['status' => $validated['status']]);
 
         return back()->with('success', "QR code status changed to {$validated['status']}.");
+    }
+
+    /**
+     * Update comprehensive lifecycle settings (scan limits, expiration, password protection).
+     */
+    public function updateLifecycle(Request $request, QRCodeModel $qrCode): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:active,paused,archived'],
+            'scan_limit' => ['nullable', 'integer', 'min:1'],
+            'expires_at' => ['nullable', 'date'],
+            'password' => ['nullable', 'string', 'min:4', 'max:64'],
+            'remove_password' => ['nullable', 'boolean'],
+        ]);
+
+        $updates = [
+            'status' => $validated['status'],
+            'scan_limit' => $validated['scan_limit'] ?? null,
+            'expires_at' => $validated['expires_at'] ?? null,
+        ];
+
+        if ($request->boolean('remove_password')) {
+            $updates['password_hash'] = null;
+        } elseif (! empty($validated['password'])) {
+            $updates['password_hash'] = Hash::make($validated['password']);
+        }
+
+        $qrCode->update($updates);
+
+        return back()->with('success', 'Lifecycle settings updated successfully.');
+    }
+
+    /**
+     * Retrieve destination URL audit trail history for a QR code.
+     */
+    public function history(QRCodeModel $qrCode, QRDestinationManager $destinationManager): JsonResponse
+    {
+        $history = $destinationManager->getHistory($qrCode);
+
+        return response()->json([
+            'qr_code' => [
+                'id' => $qrCode->id,
+                'public_id' => $qrCode->public_id,
+                'current_destination' => $qrCode->destination_url,
+            ],
+            'history' => $history,
+        ]);
+    }
+
+    /**
+     * Rollback QR code destination to a specific audit trail history state.
+     */
+    public function rollback(Request $request, QRCodeModel $qrCode, int $historyId, QRDestinationManager $destinationManager): RedirectResponse
+    {
+        $destinationManager->rollbackDestination($qrCode, $historyId);
+
+        return back()->with('success', 'Destination URL rolled back successfully.');
     }
 }

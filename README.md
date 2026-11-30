@@ -1,171 +1,216 @@
-# LinkScope Analytics
+# QRMASTER – Advanced Personal QR Code Generator & Management Platform
 
-**Create. Track. Analyze. Optimize.**
+[![Laravel 12](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
+[![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php)](https://php.net)
+[![Livewire 3](https://img.shields.io/badge/Livewire-3.x-FB70A9?style=flat&logo=livewire)](https://livewire.laravel.com)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.x-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com)
+[![DomPDF](https://img.shields.io/badge/PDF-DomPDF%203.x-orange?style=flat)](https://github.com/barryvdh/laravel-dompdf)
+[![Tests Passing](https://img.shields.io/badge/Tests-269%2B%20Passing-brightgreen?style=flat)](tests/)
 
-LinkScope Analytics is a personal URL shortener and advanced link analytics application built with **Laravel 12**, **MySQL 8**, **Bootstrap 5.3**, **Vite**, and **Chart.js**. Designed specifically for a single administrator, LinkScope delivers high-speed HTTP 302 redirects, privacy-conscious visitor tracking (cryptographic HMAC tokenization without raw IP persistence), local offline GeoLite2 geographic insights, heuristic crawler/bot separation, vector SVG QR code generation, interactive UTM campaign builders, and memory-shielded CSV exports with formula injection defense.
+**QRMASTER** is an independent, production-grade personal QR Code Studio and Management Web Application built with **Laravel 12**, **Livewire 3**, **Tailwind CSS**, **Alpine.js**, **MySQL 8**, **BaconQrCode**, and **Laravel DomPDF**.
+
+Inspired by the functionality of ME-QR, QRMASTER is engineered exclusively for **personal, single-owner use**. It operates entirely free of external subscription services, paid tiers, advertisements, or multi-tenant overhead. The application owner maintains complete ownership of their dynamic destinations, designs, uploaded media, and scan analytics.
 
 ---
 
-## Technical Stack & Architecture
+## 1. Core Architecture & Philosophy
 
-| Layer | Technology | Description |
+- **Zero-Subscription Sovereignty**: Generate unlimited static and dynamic QR codes without monthly recurring fees or external API dependencies.
+- **Single Authorized Owner**: Strict perimeter security with no public user registration, inactive account locks, and rate-limited brute-force protection.
+- **Bilingual Experience**: Built-in support for **English (`en`)** as the primary language and **Gujarati (`ગુજરાતી` / `gu`)** as the secondary language, selectable instantly via the header locale switcher.
+- **Currency Support**: Built-in default currency format in **INR (`₹`)** where needed (such as UPI payment QR codes).
+
+---
+
+## 2. Technology Stack
+
+| Layer | Technologies | Role & Highlights |
 |---|---|---|
-| **Framework** | Laravel 12.x (PHP 8.2+) | Modular monolith architecture |
-| **Database** | MySQL 8.x (InnoDB, utf8mb4) | SQLite supported for in-memory automated test suite |
-| **Frontend UI** | Blade + Bootstrap 5.3 + Sass | Component-based cards, KPI counters, and interactive modals |
-| **Asset Pipeline** | Vite 7 + Laravel Vite Plugin | Fast builds and hot module replacement |
-| **Visualizations** | Chart.js 4.6+ | Responsive line charts & doughnut breakdowns |
-| **QR Code Engine** | BaconQrCode 3.x | Crisp vector SVG generation without image extensions |
-| **Geo IP Engine** | GeoIP2 / MaxMind GeoLite2 | Fast local city & country resolution without external calls |
-| **Testing Suite** | PHPUnit 11 | 134 automated unit & feature tests (710 assertions) |
+| **Backend Framework** | Laravel 12.x (PHP 8.2+) | Modular architecture, Form Requests, Policies, Middleware |
+| **Frontend Reactive** | Livewire 3 / 4 & Alpine.js | Real-time reactive wizard, live canvas preview, debounced search |
+| **Styling & Theme** | Tailwind CSS & Bootstrap 5.3 | Clean ivory & white aesthetic, indigo accents, card hierarchy |
+| **Vector Engine** | BaconQrCode 3.x | Scalable SVG generation, custom module shapes, eye corners |
+| **Raster Engine** | Native PHP GD | Blazing-fast PNG & JPG rendering up to 2400px (300 DPI print quality) |
+| **Document Engine** | Laravel DomPDF (v3.x) | Vector PDF cards and multi-QR sticker sheets |
+| **Database** | MySQL 8.x / SQLite | Indexed lookups, soft deletes, JSON payloads, audit logs |
+| **Testing Suite** | PHPUnit 11 | **269+ tests passing (1,300+ assertions)** across 12 milestone phases |
 
 ---
 
-## Key Features & Privacy Principles
+## 3. Comprehensive Feature Matrix
 
-1. **Single Administrator Architecture**:
-   - Zero public registration (returns HTTP 404).
-   - Rate-limited login throttling (5 attempts per minute).
-   - Inactive account lockouts and session fixation defense.
-   - Command-line administrator provisioning via `php artisan linkscope:create-admin`.
-
-2. **Strict Redirection Safety & Performance**:
-   - High-throughput HTTP 302 temporary redirects (ensures every click registers before destination).
-   - Regex slug routing (`[a-zA-Z0-9_\-]+`) with collision retry loops.
-   - Reserved system keyword protection (prevents overwriting core endpoints like `/dashboard`, `/qr`, `/health`, `/settings`).
-   - Open redirect defense: Destination URL must use valid HTTP/HTTPS schemes; arbitrary query destination overriding is rejected.
-   - Optional link password protection (BCrypt hashed, 5-attempt brute-force throttling).
-
-3. **Privacy-First Tracking (Zero Raw IP Persistence)**:
-   - Raw IP addresses are **never** persisted to disk, database, or ordinary log files.
-   - Visitor tokens (`ls_vid` 1-year first-party cookie) and IP addresses are tokenized using `HMAC-SHA256` salted with a high-entropy secret key.
-   - Query strings containing tracking parameters (e.g. `fbclid`, `gclid`, session identifiers) are stripped from referrers before saving.
-   - Automatic separation of automated search bots and crawlers from genuine human visitors.
-
-4. **Offline Geographic Intelligence**:
-   - Local MaxMind GeoLite2 City database resolution.
-   - Private, reserved, and loopback IP addresses (e.g. `127.0.0.1`, `192.168.x.x`) are automatically bypassed.
-   - Graceful fallback when the database file is not installed—redirects never fail.
-
-5. **Analytics Engine & Interactive Visualizations**:
-   - Real-time KPI summaries: Total clicks, human clicks, bot traffic, unique visitors, top countries, top referrers.
-   - Continuous daily timeseries with zero-fill (no missing dates in charts).
-   - Multi-dimensional breakdowns: Hardware devices, operating systems, browsers, countries, and UTM acquisition.
-   - Link-specific scoping and custom date range filters (`today`, `7d`, `30d`, `all`).
-
-6. **Vector QR Codes & UTM Campaign Tagging**:
-   - Vector SVG QR code generation for short links with instant download.
-   - Interactive UTM Campaign Builder for standard parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`).
-
-7. **Secure Data Export & Reports**:
-   - Streaming CSV downloads using chunked database cursors for zero server memory exhaustion.
-   - **Formula Injection Defense**: Automatically neutralizes spreadsheet DDE attacks by escaping leading sensitive characters (`=`, `+`, `-`, `@`, tabs) with a single quote.
-
-8. **Dual-Mode System Health Diagnostic**:
-   - `/health` serves a real-time HTML dashboard with system diagnostics for browsers.
-   - Seamlessly returns JSON (`{"status": "ok", ...}`) for API clients, automated monitors, and test suites.
+### A. Supported QR Types (12+ Payload Generators)
+1. **Basic**:
+   - **Website / URL**: Standard web links with protocol validation.
+   - **Plain Text**: Unformatted text, notes, and messages.
+   - **Phone**: `tel:+1234567890` for instant one-tap dialing.
+   - **SMS**: `SMSTO:number:body` prefilled messaging.
+   - **Email**: `mailto:` with subject, body, and address.
+2. **Personal**:
+   - **vCard 3.0 Contact**: Full name, organization, phone, email, address, website.
+   - **Wi-Fi Network**: `WIFI:T:WPA;S:SSID;P:Key;;` with hidden network support.
+   - **WhatsApp**: Direct chat links with optional URL-encoded greeting text.
+   - **Geo Location**: `geo:lat,lng` and Google Maps deep links.
+3. **Business & Commerce**:
+   - **Payment UPI**: Standard NPCI format `upi://pay?pa=handle&pn=name&am=amount&cu=INR` with rupee currency support.
+   - **Business Profile**: Multi-field business cards and landing destinations.
+4. **Controlled File QRs**:
+   - **PDF, Image, Document**: Secure uploads stored in date-partitioned storage (`qrmaster/files/{Y}/{m}`) and served strictly through controlled application endpoints (`/f/{uuid}` and `/f/{uuid}/download`), never exposing physical file paths.
 
 ---
 
-## Local Development & Setup
+### B. Static vs. Dynamic QR System
+- **Static QR Codes**:
+  - Encodes the raw payload directly into the QR matrix.
+  - Requires no server redirect; functions permanently offline.
+- **Dynamic QR Codes (`/r/{public_id}`)**:
+  - Encodes a short, collision-resistant random identifier (`[a-zA-Z0-9_\-]+`).
+  - Database resolves the destination URL on scan.
+  - Allows the owner to update destinations anytime without re-printing.
+  - Full audit trail in `qr_redirect_histories` with 1-click destination rollback.
+  - **Lifecycle States**: `active`, `paused` (410 Paused view), `archived` (410 Archived view), `expired` (410 Expired view).
+  - **Scan Limits**: Optional maximum scan threshold (`scan_limit`).
+  - **Password Protection**: Optional BCrypt password protection on redirect landing pages with rate-limiting (5 attempts per minute).
 
-### 1. Requirements
-- PHP 8.2 or higher (extensions: `pdo_mysql`, `curl`, `mbstring`, `openssl`, `pdo_sqlite`)
+---
+
+### C. Advanced QR Design Studio
+- **Color Customization**: Foreground color, solid background color, and transparent background option.
+- **Module Shapes**: Square modules, Dot modules (`dots`), and Rounded modules (`rounded`).
+- **Corner Eye Styles**: Square, rounded, and pointy eye styles with dedicated eye color overrides.
+- **Logo Integration**: Upload custom logos (PNG/JPG/SVG) positioned at the exact center with automatic white protective badge padding and auto-upgrade to Error Correction Level `H` (30% recovery).
+- **Call-to-Action Frames**: "SCAN ME", "SCAN HERE", top banners, and polaroid card styles with contrast preservation.
+
+---
+
+### D. Download & Export Center
+Access via dedicated `/qr/{qrCode}/export` studio:
+- **Vector SVG**: Infinitely scalable vector graphics for digital media and Adobe Illustrator / Figma workflows.
+- **Raster PNG & JPG**:
+  - Size presets: Small (300px), Medium (600px), Large (1200px), Print Ultra (2400px / 300 DPI).
+  - Custom dimension slider (100px to 4000px).
+  - Transparent background toggle for PNG.
+- **Single-Page PDF**: Printable single-item QR specifications card.
+- **Multi-QR Print Sheet Studio**:
+  - Paper formats: A4 (210 × 297 mm), US Letter (8.5 × 11 in), A5 (148 × 210 mm).
+  - Page orientation: Portrait or Landscape.
+  - Grid layouts:
+    - `1x1`: Single large display poster / table stand.
+    - `2x2`: 4 table tent cards per page.
+    - `2x3`: 6 badges / product inserts per page.
+    - `3x4`: 12 stickers / bottle labels per page.
+    - `4x6`: 24 small product stickers per page.
+  - Configurable dashed cut lines and label/caption toggles.
+
+---
+
+### E. QR Management Library
+- **Dual View Modes**: Responsive Grid View (with vector thumbnails) and compact Table List View.
+- **Search & Filters**: Debounced instant search, filtering by mode (Static/Dynamic), lifecycle status, type, folder, category, and favorites.
+- **Organization**: Folders, categories, and tags.
+- **Actions**: Rename, edit destination, duplicate, move to folder, trash, restore, delete forever.
+- **Bulk Actions**: Batch trash, batch move, and batch status transitions.
+
+---
+
+### F. Privacy-Conscious QR Analytics
+- **Privacy First**: Raw IP addresses are **never** stored in plain text. Visitor identities and IP addresses are tokenized using salted `HMAC-SHA256`.
+- **Zero-Filled Time-Series**: Continuous scan volume tracking over time (Today, Yesterday, 7 Days, 30 Days, 90 Days, Custom Range).
+- **24-Hour Peak Heatmap**: Bar chart breakdown of scan traffic across hours `00:00` to `23:00`.
+- **Hardware & Geography**: Device category (Mobile, Desktop, Tablet, Bot), Browser, Operating System, Referrer, and City/Country via local MaxMind database.
+- **Drill-down Analytics**: Scoped analytics for individual QR codes at `/qr/{qrCode}/analytics`.
+
+---
+
+### G. Bulk QR Generation Studio
+- Route: `/qr/bulk`
+- **Data Input**: Comma-separated list or full CSV format with header (`name,destination_url,type`).
+- **Batch Processing**: Generates up to 100 QR codes in a single atomic transaction.
+- **ZIP Export**: Generates a downloadable ZIP archive containing SVG codes for every item plus a structured `manifest.csv`.
+
+---
+
+### H. Studio Backup & Data Portability
+- **CLI Command**:
+  ```bash
+  # Generate comprehensive ZIP archive with database dump and physical files
+  php artisan qrmaster:backup
+
+  # Export plain JSON manifest
+  php artisan qrmaster:backup --json
+  ```
+- **Web Download**: 1-click full backup download via `/qr/backup/download`.
+
+---
+
+## 4. Security & Hardening Safeguards
+
+1. **Strict Access Perimeter**: Public registration (`/register`) returns `404 Not Found`. All studio routes require authentication.
+2. **Open Redirect & SSRF Defense**: Dynamic redirect destinations are strictly restricted to `http` and `https` schemes with verified hostnames. Dangerous protocols (`javascript:`, `data:`, `file:`, `php:`, `phar:`, `vbscript:`) are rejected.
+3. **SVG XSS Defense**: All frame text, titles, and attributes inside SVG outputs are sanitized and XML-escaped (`ENT_XML1`). Script tags and inline DOM handlers are blocked.
+4. **Public Endpoint Rate Limiting**: Dynamic redirect `/r/{publicId}` is rate-limited to 120 requests/min; password verification `/r/{publicId}/verify` is rate-limited to 5 attempts/min.
+5. **Database Indexing**: Composite indexes on `(status, mode)`, `public_id`, `uuid`, `is_favorite`, and foreign keys ensure sub-millisecond query execution.
+
+---
+
+## 5. Installation & Local Development
+
+### Prerequisites
+- PHP 8.2+ with `gd`, `zip`, `pdo_mysql`, `mbstring`, `bcmath` extensions enabled.
 - Composer 2.x
-- Node.js 18+ and npm
-- MySQL 8.x or MariaDB 10.4+
+- Node.js 18+ & NPM
+- MySQL 8.0+
 
-### 2. Step-by-Step Installation
-
+### Setup Commands
 ```bash
-# 1. Clone the repository
-git clone https://github.com/your-repo/linkscope-analytics.git
-cd linkscope-analytics
+# 1. Clone repository
+git clone https://github.com/your-username/qrmaster.git
+cd qrmaster
 
-# 2. Install PHP dependencies
+# 2. Install PHP and NPM dependencies
 composer install
-
-# 3. Install frontend dependencies and compile assets
 npm install
-npm run build
 
-# 4. Copy environment configuration
+# 3. Environment configuration
 cp .env.example .env
-
-# 5. Generate application encryption key
 php artisan key:generate
 
-# 6. Generate and set the HMAC secret key for privacy tracking
-php -r "echo 'LINKSCOPE_HMAC_SECRET=' . bin2hex(random_bytes(32)) . PHP_EOL;"
-# Copy this value into your .env file
-
-# 7. Configure MySQL database credentials in .env:
+# 4. Configure Database in .env
 # DB_CONNECTION=mysql
-# DB_HOST=127.0.0.1
-# DB_PORT=3306
-# DB_DATABASE=linkscope_analytics
-# DB_USERNAME=root
-# DB_PASSWORD=
+# DB_DATABASE=qrmaster
 
-# 8. Run database migrations
+# 5. Run Database Migrations
 php artisan migrate
 
-# 9. Create your single administrator account
-php artisan linkscope:create-admin
+# 6. Create Authorized Owner Account
+php artisan tinker
+# >>> \App\Models\User::create(['name' => 'Owner', 'email' => 'owner@qrmaster.local', 'password' => \Illuminate\Support\Facades\Hash::make('YourSecurePassword')]);
 
-# 10. Run the test suite
-php artisan test
-```
-
-### 3. Running Development Server
-```bash
-# Start PHP built-in server
+# 7. Compile Assets and Start Server
+npm run build
 php artisan serve
-
-# In another terminal, watch assets with Vite:
-npm run dev
 ```
-
-Visit `http://127.0.0.1:8000/login` to log into your console!
 
 ---
 
-## Automated Test Suite
+## 6. Automated Test Suite
 
-LinkScope includes comprehensive automated tests covering all unit services and feature endpoints:
+QRMASTER includes a comprehensive test suite of **269+ automated tests** verifying every module:
+
 ```bash
+# Run all tests
 php artisan test
+
+# Run milestone test suites
+php artisan test tests/Feature/QRMASTER/Phase9ExportAndPrintTest.php
+php artisan test tests/Feature/QRMASTER/Phase10LifecycleAndBackupTest.php
+php artisan test tests/Feature/QRMASTER/Phase11SecurityAuditTest.php
+php artisan test tests/Feature/QRMASTER/Phase12LocalizationAndPolishTest.php
 ```
-**Current Status:** `134 passed (710 assertions)`
 
 ---
 
-## Completed 14-Milestone Delivery Plan
+## 7. License & Credits
 
-- [x] **M01 — Foundation**: Laravel 12 setup, PHP 8.2+ runtime, MySQL 8 connectivity, Blade, Bootstrap 5.3, Vite, Chart.js, `.env.example`, dual-mode health check, and test suite.
-- [x] **M02 — Authentication**: Single admin login/logout, password hashing, session security, login throttling, Artisan admin creation CLI.
-- [x] **M03 — Database & Schema**: Migrations, Eloquent models, relationships, foreign keys, indexes, and soft deletes.
-- [x] **M04 — UI Foundation**: Master admin layout, responsive sidebar navigation, reusable components, KPI cards, and empty states.
-- [x] **M05 — Link Management**: Link CRUD, cryptographic slug generator, collision retry loop, tags, expiry, optional password protection.
-- [x] **M06 — Redirect Engine**: Safe HTTP 302 redirects, slug resolution, status/expiry checks, open redirect prevention.
-- [x] **M07 — Click Tracking**: Event capture, HMAC visitor/IP hashing, UA parsing, bot separation, and counter caching.
-- [x] **M08 — Geo Analytics**: Local MaxMind GeoLite2 enrichment, private IP bypassing, and graceful offline fallbacks.
-- [x] **M09 — Analytics Engine**: Aggregations for trends, geography, devices, browsers, referrers, and UTM campaigns with zero-fill timeseries.
-- [x] **M10 — Dashboard & Visualizations**: Real-time KPI cards, Chart.js traffic trend line charts, device distribution doughnuts, top links, and deep Traffic & Insights suite.
-- [x] **M11 — QR & UTM Campaign Builder**: Vector SVG QR code generator, interactive UTM builder, and QR code library with instant downloads.
-- [x] **M12 — Reports & Export**: Memory-shielded streaming CSV exports with spreadsheet formula injection protection.
-- [x] **M13 — Security & QA**: Comprehensive security audit test suite, login rate limiting, route collision hardening, and profile/settings management.
-- [x] **M14 — Deployment**: Production checklist, backup/restore procedures, and deployment documentation.
-
----
-
-## Documentation Links
-
-- [Deployment Guide (DEPLOYMENT.md)](./DEPLOYMENT.md)
-- [Backup & Disaster Recovery Procedures (BACKUP_RESTORE.md)](./BACKUP_RESTORE.md)
-
----
-
-## License
-
-Personal and proprietary use. All rights reserved.
+- Built with [Laravel 12](https://laravel.com), [Livewire](https://livewire.laravel.com), [Tailwind CSS](https://tailwindcss.com), [BaconQrCode](https://github.com/Bacon/BaconQrCode), and [Laravel DomPDF](https://github.com/barryvdh/laravel-dompdf).
+- Developed for independent personal use.

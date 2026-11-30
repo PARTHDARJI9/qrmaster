@@ -147,13 +147,28 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
-                    <!-- Language Indicator -->
-                    <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1.5 d-none d-md-inline-flex align-items-center gap-1 font-monospace" style="font-size: 0.75rem;" title="Supported Languages: English &amp; Gujarati">
-                        <i class="bi bi-translate"></i>
-                        <span class="fw-bold text-dark">EN</span>
-                        <span class="text-muted">/</span>
-                        <span>ગુજરાતી</span>
-                    </span>
+                    <!-- Language Selector -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-translate text-primary"></i>
+                            <span class="fw-semibold text-dark">{{ app()->getLocale() === 'gu' ? 'ગુજરાતી' : 'English' }}</span>
+                            <i class="bi bi-chevron-down fs-8 text-muted"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="font-size: 0.85rem;">
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center justify-content-between {{ app()->getLocale() === 'en' ? 'active font-medium' : '' }}" href="{{ route('locale.switch', 'en') }}">
+                                    <span>English (EN)</span>
+                                    @if(app()->getLocale() === 'en') <i class="bi bi-check-lg"></i> @endif
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item d-flex align-items-center justify-content-between {{ app()->getLocale() === 'gu' ? 'active font-medium' : '' }}" href="{{ route('locale.switch', 'gu') }}">
+                                    <span>ગુજરાતી (GU)</span>
+                                    @if(app()->getLocale() === 'gu') <i class="bi bi-check-lg"></i> @endif
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
 
                     <a href="{{ route('health') }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1.5 text-decoration-none d-none d-sm-inline-flex align-items-center gap-1">
                         <i class="bi bi-record-fill fs-8"></i>

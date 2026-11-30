@@ -21,6 +21,14 @@ use Illuminate\Support\Facades\Route;
 // Health check endpoint
 Route::get('/health', HealthCheckController::class)->name('health');
 
+// Locale Switcher (English / Gujarati)
+Route::get('/lang/{locale}', function (string $locale) {
+    if (in_array($locale, ['en', 'gu'], true)) {
+        session(['locale' => $locale]);
+    }
+    return back();
+})->name('locale.switch');
+
 // Controlled File Serving for File-based QR Codes
 Route::get('/f/{uuid}', [QRFileDeliveryController::class, 'serve'])->name('qr.file.serve');
 Route::get('/f/{uuid}/download', [QRFileDeliveryController::class, 'download'])->name('qr.file.download');

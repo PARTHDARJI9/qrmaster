@@ -327,9 +327,9 @@ class QRGeneratorService
     {
         $frameType = $options['frame_type'] ?? 'scan_me';
         $frameText = htmlspecialchars($options['frame_text'] ?? 'SCAN ME', ENT_XML1);
-        $frameColor = $options['frame_color'] ?? '#ffffff';
-        $frameBgColor = $options['frame_bg_color'] ?? '#2563eb';
-        $frameFont = $options['frame_font'] ?? 'Inter, -apple-system, sans-serif';
+        $frameColor = preg_match('/^#[0-9a-fA-F]{3,8}$/', $options['frame_color'] ?? '') ? $options['frame_color'] : '#ffffff';
+        $frameBgColor = preg_match('/^#[0-9a-fA-F]{3,8}$/', $options['frame_bg_color'] ?? '') ? $options['frame_bg_color'] : '#2563eb';
+        $frameFont = preg_replace('/[^a-zA-Z0-9_\-\s,]/', '', $options['frame_font'] ?? 'Inter, -apple-system, sans-serif');
 
         $innerContent = preg_replace('/^<svg[^>]*>|<\/svg>$/s', '', trim($svg));
 

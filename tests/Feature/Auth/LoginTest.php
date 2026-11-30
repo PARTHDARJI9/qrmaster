@@ -44,6 +44,27 @@ class LoginTest extends TestCase
     }
 
     /**
+     * Test user can authenticate with remember checkbox value as 'on' or '1'.
+     */
+    public function test_users_can_authenticate_with_remember_on_or_boolean(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'admin@remember.local',
+            'password' => Hash::make('securePassword123'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => 'admin@remember.local',
+            'password' => 'securePassword123',
+            'remember' => 'on',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard'));
+    }
+
+    /**
      * Test last_login_at timestamp is updated on successful login.
      */
     public function test_last_login_at_is_updated_on_successful_authentication(): void

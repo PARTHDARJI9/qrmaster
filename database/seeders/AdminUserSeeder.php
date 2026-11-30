@@ -16,10 +16,19 @@ class AdminUserSeeder extends Seeder
         $adminEmail = env('ADMIN_EMAIL', 'admin@qrmaster.local');
         $adminPassword = env('ADMIN_PASSWORD', 'admin123456');
 
-        User::firstOrCreate(
+        User::updateOrCreate(
             ['email' => $adminEmail],
             [
                 'name' => 'QRMASTER Administrator',
+                'password' => Hash::make($adminPassword),
+                'is_active' => true,
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'owner@qrmaster.local'],
+            [
+                'name' => 'Studio Owner',
                 'password' => Hash::make($adminPassword),
                 'is_active' => true,
             ]

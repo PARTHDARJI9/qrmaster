@@ -137,7 +137,7 @@
 
                         <!-- Remember Me Checkbox -->
                         <div class="form-check mb-4 ps-4">
-                            <input class="form-check-input rounded-circle" type="checkbox" name="remember" id="remember" {{ old('remember', true) ? 'checked' : '' }}>
+                            <input class="form-check-input rounded-circle" type="checkbox" name="remember" id="remember" value="1" {{ old('remember', true) ? 'checked' : '' }}>
                             <label class="form-check-label small text-secondary fw-medium" for="remember">
                                 Keep me signed in
                             </label>

@@ -1,0 +1,10 @@
+.git
+.github
+node_modules
+vendor
+.env
+.env.backup
+.env.production
+.phpunit.result.cache
+storage/*.key
+tests

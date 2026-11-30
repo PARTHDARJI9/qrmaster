@@ -514,10 +514,16 @@
                                 <i class="bi bi-arrow-left"></i>
                                 <span>Back</span>
                             </button>
-                            <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
-                                <span>Continue to Design</span>
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" wire:click="saveQrCode" class="btn btn-outline-success px-3 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                    <i class="bi bi-check2-circle"></i>
+                                    <span>Quick Generate QR</span>
+                                </button>
+                                <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                    <span>Continue to Design</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -790,10 +796,16 @@
                                 <i class="bi bi-arrow-left"></i>
                                 <span>Back</span>
                             </button>
-                            <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
-                                <span>Preview QR Code</span>
-                                <i class="bi bi-arrow-right"></i>
-                            </button>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" wire:click="saveQrCode" class="btn btn-success px-3 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                    <i class="bi bi-check2-circle"></i>
+                                    <span>Save &amp; Generate QR</span>
+                                </button>
+                                <button type="button" wire:click="nextStep" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1.5 shadow-xs">
+                                    <span>Review Preview</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -548,82 +548,91 @@ class CreateQrWizard extends Component
      */
     public function saveQrCode(): void
     {
-        // Run full validation for all wizard steps
-        $this->step = 2;
-        $this->validateCurrentStep();
+        try {
+            // Validate content step
+            $currentStep = $this->step;
+            $this->step = 2;
+            $this->validateCurrentStep();
+            $this->step = $currentStep;
 
-        $payload = $this->payload;
+            $payload = $this->payload;
 
-        $uploadedFileModel = null;
-        if ($this->fileUpload && in_array($this->type, ['pdf', 'image', 'document', 'file'])) {
-            $fileStorageService = app(\App\Services\QR\QRFileStorageService::class);
-            $uploadedFileModel = $fileStorageService->storeFile($this->fileUpload, null, 'public');
-            $payload = route('qr.file.serve', $uploadedFileModel->uuid);
+            $uploadedFileModel = null;
+            if ($this->fileUpload && in_array($this->type, ['pdf', 'image', 'document', 'file'])) {
+                $fileStorageService = app(\App\Services\QR\QRFileStorageService::class);
+                $uploadedFileModel = $fileStorageService->storeFile($this->fileUpload, null, 'public');
+                $payload = route('qr.file.serve', $uploadedFileModel->uuid);
+            }
+
+            // 1. Create Design Record
+            $design = QRDesign::create([
+                'foreground_color' => $this->foregroundColor,
+                'background_color' => $this->backgroundColor,
+                'transparent_bg' => $this->transparentBg,
+                'module_shape' => $this->moduleShape,
+                'eye_shape' => $this->eyeShape,
+                'eye_color' => $this->eyeColor ?: null,
+                'frame_type' => $this->frameType,
+                'frame_text' => $this->frameText,
+                'frame_color' => $this->frameColor,
+                'frame_bg_color' => $this->frameBgColor,
+                'frame_font' => $this->frameFont,
+                'logo_path' => $this->logoPath,
+                'logo_size_percent' => $this->logoSizePercent,
+                'error_correction' => $this->errorCorrection,
+                'margin' => $this->margin,
+            ]);
+
+            $isDynamic = ($this->mode === 'dynamic');
+
+            // 2. Create QR Code Record
+            $qrCode = QRCodeModel::create([
+                'name' => $this->name,
+                'type' => $this->type,
+                'mode' => $isDynamic ? 'dynamic' : 'static',
+                'destination_url' => $isDynamic ? $payload : ($uploadedFileModel ? $payload : null),
+                'content_payload' => $isDynamic ? null : $payload,
+                'status' => 'active',
+                'design_id' => $design->id,
+                'format' => 'svg',
+                'file_path' => null,
+            ]);
+
+            if ($uploadedFileModel) {
+                $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
+                $qrCode->update(['destination_url' => $payload]);
+            }
+
+            $design->update(['qr_code_id' => $qrCode->id]);
+
+            // 3. Create Structured Content Record
+            QRCodeContent::create([
+                'qr_code_id' => $qrCode->id,
+                'type' => $this->type,
+                'fields' => $this->gatherContentFields(),
+                'normalized_payload' => $payload,
+            ]);
+
+            // 4. Render and Cache Master SVG in Storage
+            $generator = app(QRGeneratorService::class);
+            $svgContent = $generator->generateForModel($qrCode);
+            $storagePath = "qrmaster/qrcodes/{$qrCode->public_id}.svg";
+            Storage::disk('public')->put($storagePath, $svgContent);
+
+            $qrCode->update(['file_path' => $storagePath]);
+
+            // Save reference and transition to Step 5 (Success & Download)
+            $this->savedQrCodeId = $qrCode->id;
+            $this->savedPublicId = $qrCode->public_id;
+            $this->step = 5;
+
+            session()->flash('success', "QR code '{$qrCode->name}' created and saved successfully!");
+        } catch (ValidationException $e) {
+            $this->step = 2;
+            throw $e;
+        } catch (\Throwable $e) {
+            session()->flash('error', "Failed to create QR code: " . $e->getMessage());
         }
-
-        // 1. Create Design Record
-        $design = QRDesign::create([
-            'foreground_color' => $this->foregroundColor,
-            'background_color' => $this->backgroundColor,
-            'transparent_bg' => $this->transparentBg,
-            'module_shape' => $this->moduleShape,
-            'eye_shape' => $this->eyeShape,
-            'eye_color' => $this->eyeColor ?: null,
-            'frame_type' => $this->frameType,
-            'frame_text' => $this->frameText,
-            'frame_color' => $this->frameColor,
-            'frame_bg_color' => $this->frameBgColor,
-            'frame_font' => $this->frameFont,
-            'logo_path' => $this->logoPath,
-            'logo_size_percent' => $this->logoSizePercent,
-            'error_correction' => $this->errorCorrection,
-            'margin' => $this->margin,
-        ]);
-
-        $isDynamic = ($this->mode === 'dynamic');
-
-        // 2. Create QR Code Record
-        $qrCode = QRCodeModel::create([
-            'name' => $this->name,
-            'type' => $this->type,
-            'mode' => $isDynamic ? 'dynamic' : 'static',
-            'destination_url' => $isDynamic ? $payload : ($uploadedFileModel ? $payload : null),
-            'content_payload' => $isDynamic ? null : $payload,
-            'status' => 'active',
-            'design_id' => $design->id,
-            'format' => 'svg',
-            'file_path' => null,
-        ]);
-
-        if ($uploadedFileModel) {
-            $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
-            $qrCode->update(['destination_url' => $payload]);
-        }
-
-        $design->update(['qr_code_id' => $qrCode->id]);
-
-        // 3. Create Structured Content Record
-        QRCodeContent::create([
-            'qr_code_id' => $qrCode->id,
-            'type' => $this->type,
-            'fields' => $this->gatherContentFields(),
-            'normalized_payload' => $payload,
-        ]);
-
-        // 4. Render and Cache Master SVG in Storage
-        $generator = app(QRGeneratorService::class);
-        $svgContent = $generator->generateForModel($qrCode);
-        $storagePath = "qrmaster/qrcodes/{$qrCode->public_id}.svg";
-        Storage::disk('public')->put($storagePath, $svgContent);
-
-        $qrCode->update(['file_path' => $storagePath]);
-
-        // Save reference and transition to Step 5 (Success & Download)
-        $this->savedQrCodeId = $qrCode->id;
-        $this->savedPublicId = $qrCode->public_id;
-        $this->step = 5;
-
-        session()->flash('success', "QR code '{$qrCode->name}' created and saved successfully!");
     }
 
     /**

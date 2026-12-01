@@ -168,6 +168,94 @@
 
     <!-- Right Column: Privacy Architecture & Operational Defaults -->
     <div class="col-lg-6">
+        <!-- Two-Factor Authentication (Google Authenticator 2FA) -->
+        <x-card title="Two-Factor Authentication (Authenticator App)" subtitle="Require a 6-digit time-based code on every login">
+            @if(!empty($twoFactorEnabled))
+                <div class="d-flex align-items-center justify-content-between p-3 bg-success-subtle border border-success-subtle rounded-3 mb-3">
+                    <div>
+                        <div class="fw-bold text-dark small d-flex align-items-center gap-1.5">
+                            <i class="bi bi-shield-fill-check text-success"></i>
+                            <span>Google Authenticator 2FA is Active</span>
+                        </div>
+                        <small class="text-muted fs-8">Every login verifies a 6-digit TOTP code after password authentication.</small>
+                    </div>
+                    <span class="badge bg-success text-white">Enabled</span>
+                </div>
+
+                @if(is_array($admin->two_factor_recovery_codes) && count($admin->two_factor_recovery_codes) > 0)
+                    <div class="p-3 bg-light border rounded-3 mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold small text-dark">Backup Recovery Codes (Single-Use)</span>
+                            <form method="POST" action="{{ route('settings.two-factor.recovery') }}">
+                                @csrf
+                                <button type="submit" class="btn btn-xs btn-outline-primary">Regenerate</button>
+                            </form>
+                        </div>
+                        <div class="row g-1.5">
+                            @foreach($admin->two_factor_recovery_codes as $recCode)
+                                <div class="col-6 col-sm-3">
+                                    <code class="d-block text-center bg-white border rounded py-1 fs-9 text-dark">{{ $recCode }}</code>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('settings.two-factor.disable') }}" class="p-3 border border-danger-subtle bg-danger-subtle bg-opacity-10 rounded-3">
+                    @csrf
+                    @method('DELETE')
+                    <label for="disable_2fa_password" class="form-label small fw-semibold text-dark mb-1">Confirm Current Password to Disable 2FA</label>
+                    <div class="input-group input-group-sm">
+                        <input type="password" name="disable_2fa_password" id="disable_2fa_password" class="form-control @error('disable_2fa_password') is-invalid @enderror" placeholder="Current password" required>
+                        <button type="submit" class="btn btn-danger">Disable 2FA</button>
+                    </div>
+                    @error('disable_2fa_password')
+                        <div class="text-danger fs-8 mt-1">{{ $message }}</div>
+                    @enderror
+                </form>
+            @else
+                <div class="alert alert-info small py-2 mb-3">
+                    <i class="bi bi-phone me-1"></i>
+                    Scan this QR code in <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong>, or <strong>Authy</strong>, then enter the 6-digit code to enable login verification.
+                </div>
+
+                <div class="row g-3 align-items-center mb-3">
+                    <div class="col-sm-auto text-center">
+                        @if(!empty($twoFactorQrUri))
+                            <div class="p-2 bg-white border rounded-3 d-inline-block shadow-xs">
+                                <img src="{{ $twoFactorQrUri }}" alt="Google Authenticator QR Code" style="width: 148px; height: 148px;">
+                            </div>
+                        @endif
+                    </div>
+                    <div class="col-sm">
+                        <div class="small text-muted mb-1">Manual Setup Key (if camera unavailable):</div>
+                        <code class="d-block bg-light border rounded-2 px-2.5 py-2 text-dark font-monospace fs-8 mb-3 text-break">{{ $twoFactorSecret ?? '' }}</code>
+
+                        <form method="POST" action="{{ route('settings.two-factor.confirm') }}">
+                            @csrf
+                            <label for="setup_two_factor_code" class="form-label small fw-semibold text-dark mb-1">Enter 6-Digit Code from App</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text"
+                                       name="code"
+                                       id="setup_two_factor_code"
+                                       inputmode="numeric"
+                                       maxlength="6"
+                                       placeholder="123456"
+                                       class="form-control font-monospace @error('two_factor_code') is-invalid @enderror"
+                                       required>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-shield-check me-1"></i>Activate 2FA
+                                </button>
+                            </div>
+                            @error('two_factor_code')
+                                <div class="text-danger fs-8 mt-1">{{ $message }}</div>
+                            @enderror
+                        </form>
+                    </div>
+                </div>
+            @endif
+        </x-card>
+
         <!-- Privacy Architecture Card -->
         <x-card title="Privacy & Security Safeguards" subtitle="Verified cryptographic tracking architecture">
             <div class="list-group list-group-flush small">

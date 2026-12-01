@@ -44,6 +44,8 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
+    Route::get('/two-factor-challenge', [LoginController::class, 'showTwoFactorChallenge'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [LoginController::class, 'verifyTwoFactorChallenge'])->name('two-factor.verify');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])
@@ -104,6 +106,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings', [SettingController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/settings/two-factor/confirm', [SettingController::class, 'confirmTwoFactor'])->name('settings.two-factor.confirm');
+    Route::post('/settings/two-factor/recovery', [SettingController::class, 'regenerateRecoveryCodes'])->name('settings.two-factor.recovery');
+    Route::delete('/settings/two-factor', [SettingController::class, 'disableTwoFactor'])->name('settings.two-factor.disable');
 });
 
 // QRMASTER Dynamic QR Code Redirection Engine

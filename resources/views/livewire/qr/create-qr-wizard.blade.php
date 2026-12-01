@@ -658,41 +658,74 @@
                         </div>
 
                         <!-- 2. Shapes & Geometry -->
-                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-3x3-gap-fill me-1.5 text-primary"></i>2. Geometry &amp; Module Shapes</h6>
-                        <div class="row g-3 mb-4">
-                            <div class="col-sm-6">
-                                <label class="form-label small fw-semibold text-dark">Module Pattern</label>
-                                <div class="d-flex gap-2">
-                                    <button type="button" wire:click="$set('moduleShape', 'square')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'square' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-square-fill d-block fs-5 mb-1"></i>
-                                        <span>Square</span>
-                                    </button>
-                                    <button type="button" wire:click="$set('moduleShape', 'rounded')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'rounded' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-app d-block fs-5 mb-1"></i>
-                                        <span>Rounded</span>
-                                    </button>
-                                    <button type="button" wire:click="$set('moduleShape', 'dots')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $moduleShape === 'dots' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-circle-fill d-block fs-5 mb-1"></i>
-                                        <span>Dots</span>
-                                    </button>
-                                </div>
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="fw-bold text-dark mb-0"><i class="bi bi-grid-3x3-gap-fill me-1.5 text-primary"></i>2. Geometry &amp; Module Shapes</h6>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fs-9 px-2.5 py-1">8 Patterns · 8 Eye Styles</span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-dark d-flex align-items-center justify-content-between mb-2">
+                                <span>Module Pattern</span>
+                                <span class="text-muted fw-normal fs-9">Choose how QR data dots look</span>
+                            </label>
+                            <div class="row row-cols-2 row-cols-sm-4 g-2">
+                                @php
+                                    $moduleOptions = [
+                                        'square' => ['label' => 'Classic', 'svg' => '<rect x="3" y="3" width="11" height="11"/><rect x="18" y="3" width="11" height="11"/><rect x="3" y="18" width="11" height="11"/><rect x="18" y="18" width="11" height="11"/>'],
+                                        'rounded' => ['label' => 'Rounded', 'svg' => '<rect x="3" y="3" width="11" height="11" rx="3.2"/><rect x="18" y="3" width="11" height="11" rx="3.2"/><rect x="3" y="18" width="11" height="11" rx="3.2"/><rect x="18" y="18" width="11" height="11" rx="3.2"/>'],
+                                        'extra-rounded' => ['label' => 'Fluid', 'svg' => '<path d="M4 9C4 5 7 3 11 3H21C25 3 28 5 28 9C28 13 25 14 21 14H15C14 14 14 18 14 21C14 25 12 28 8 28C5 28 3 25 3 21V11C3 10 3.5 9.5 4 9ZM19 19H27V27H19V19Z"/>'],
+                                        'dots' => ['label' => 'Dots', 'svg' => '<circle cx="8.5" cy="8.5" r="5"/><circle cx="23.5" cy="8.5" r="5"/><circle cx="8.5" cy="23.5" r="5"/><circle cx="23.5" cy="23.5" r="5"/>'],
+                                        'classy' => ['label' => 'Classy', 'svg' => '<path d="M3 3H9.5A4.5 4.5 0 0 1 14 7.5V14H7.5A4.5 4.5 0 0 1 3 9.5V3ZM18 3H24.5A4.5 4.5 0 0 1 29 7.5V14H22.5A4.5 4.5 0 0 1 18 9.5V3ZM3 18H9.5A4.5 4.5 0 0 1 14 22.5V29H7.5A4.5 4.5 0 0 1 3 24.5V18ZM18 18H24.5A4.5 4.5 0 0 1 29 22.5V29H22.5A4.5 4.5 0 0 1 18 24.5V18Z"/>'],
+                                        'diamond' => ['label' => 'Diamond', 'svg' => '<polygon points="8.5,2.5 14.5,8.5 8.5,14.5 2.5,8.5"/><polygon points="23.5,2.5 29.5,8.5 23.5,14.5 17.5,8.5"/><polygon points="8.5,17.5 14.5,23.5 8.5,29.5 2.5,23.5"/><polygon points="23.5,17.5 29.5,23.5 23.5,29.5 17.5,23.5"/>'],
+                                        'star' => ['label' => 'Sparkle', 'svg' => '<polygon points="8.5,2 10.7,6.3 15,8.5 10.7,10.7 8.5,15 6.3,10.7 2,8.5 6.3,6.3"/><polygon points="23.5,2 25.7,6.3 30,8.5 25.7,10.7 23.5,15 21.3,10.7 17,8.5 21.3,6.3"/><polygon points="8.5,17 10.7,21.3 15,23.5 10.7,25.7 8.5,30 6.3,25.7 2,23.5 6.3,21.3"/><polygon points="23.5,17 25.7,21.3 30,23.5 25.7,25.7 23.5,30 21.3,25.7 17,23.5 21.3,21.3"/>'],
+                                        'bars-h' => ['label' => 'Bars', 'svg' => '<rect x="3" y="4" width="26" height="6.5" rx="3.25"/><rect x="3" y="13" width="15" height="6.5" rx="3.25"/><rect x="21" y="13" width="8" height="6.5" rx="3.25"/><rect x="10" y="22" width="19" height="6.5" rx="3.25"/>'],
+                                    ];
+                                @endphp
+                                @foreach($moduleOptions as $shapeKey => $meta)
+                                    <div class="col">
+                                        <button type="button"
+                                                wire:click="$set('moduleShape', '{{ $shapeKey }}')"
+                                                class="btn btn-sm w-100 py-2.5 px-2 border rounded-3 d-flex flex-column align-items-center justify-content-center gap-1 {{ $moduleShape === $shapeKey ? 'btn-primary shadow-sm border-primary' : 'btn-light bg-white text-dark' }}">
+                                            <svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                                                {!! $meta['svg'] !!}
+                                            </svg>
+                                            <span class="fw-semibold fs-9">{{ $meta['label'] }}</span>
+                                        </button>
+                                    </div>
+                                @endforeach
                             </div>
-                            <div class="col-sm-6">
-                                <label class="form-label small fw-semibold text-dark">Corner Eye Style</label>
-                                <div class="d-flex gap-2">
-                                    <button type="button" wire:click="$set('eyeShape', 'square')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'square' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-bounding-box d-block fs-5 mb-1"></i>
-                                        <span>Square</span>
-                                    </button>
-                                    <button type="button" wire:click="$set('eyeShape', 'circle')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'circle' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-bullseye d-block fs-5 mb-1"></i>
-                                        <span>Circle</span>
-                                    </button>
-                                    <button type="button" wire:click="$set('eyeShape', 'rounded')" class="btn btn-sm flex-grow-1 p-2 border rounded-3 {{ $eyeShape === 'rounded' ? 'btn-primary' : 'btn-light' }}">
-                                        <i class="bi bi-record-circle-fill d-block fs-5 mb-1"></i>
-                                        <span>Pointy</span>
-                                    </button>
-                                </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-dark d-flex align-items-center justify-content-between mb-2">
+                                <span>Corner Eye Style</span>
+                                <span class="text-muted fw-normal fs-9">Customize the 3 corner finder eyes</span>
+                            </label>
+                            <div class="row row-cols-2 row-cols-sm-4 g-2">
+                                @php
+                                    $eyeOptions = [
+                                        'square' => ['label' => 'Square', 'svg' => '<path fill-rule="evenodd" d="M3 3H29V29H3V3ZM7.5 7.5V24.5H24.5V7.5H7.5Z"/><rect x="11" y="11" width="10" height="10"/>'],
+                                        'soft-rounded' => ['label' => 'Squircle', 'svg' => '<path fill-rule="evenodd" d="M9 3H23A6 6 0 0 1 29 9V23A6 6 0 0 1 23 29H9A6 6 0 0 1 3 23V9A6 6 0 0 1 9 3ZM10.5 7.5A3 3 0 0 0 7.5 10.5V21.5A3 3 0 0 0 10.5 24.5H21.5A3 3 0 0 0 24.5 21.5V10.5A3 3 0 0 0 21.5 7.5H10.5Z"/><rect x="11" y="11" width="10" height="10" rx="3"/>'],
+                                        'circle' => ['label' => 'Circle', 'svg' => '<path fill-rule="evenodd" d="M16 3A13 13 0 1 1 15.99 3ZM16 7.5A8.5 8.5 0 1 0 16.01 7.5Z"/><circle cx="16" cy="16" r="5"/>'],
+                                        'rounded' => ['label' => 'Drop', 'svg' => '<path fill-rule="evenodd" d="M3 29V15A12 12 0 0 1 15 3H29V29H3ZM16 7.5A8.5 8.5 0 1 0 16.01 7.5Z"/><circle cx="16" cy="16" r="5"/>'],
+                                        'leaf' => ['label' => 'Leaf', 'svg' => '<path fill-rule="evenodd" d="M12 3H29V20A9 9 0 0 1 20 29H3V12A9 9 0 0 1 12 3ZM12.5 7.5A5 5 0 0 0 7.5 12.5V24.5H19.5A5 5 0 0 0 24.5 19.5V7.5H12.5Z"/><path d="M14.5 11H21V17.5A3.5 3.5 0 0 1 17.5 21H11V14.5A3.5 3.5 0 0 1 14.5 11Z"/>'],
+                                        'diamond' => ['label' => 'Diamond', 'svg' => '<path fill-rule="evenodd" d="M10 3H22L29 10V22L22 29H10L3 22V10L10 3ZM11.5 7.5L7.5 11.5V20.5L11.5 24.5H20.5L24.5 20.5V11.5L20.5 7.5H11.5Z"/><polygon points="16,10.5 21.5,16 16,21.5 10.5,16"/>'],
+                                        'dot-box' => ['label' => 'Box + Dot', 'svg' => '<path fill-rule="evenodd" d="M3 3H29V29H3V3ZM7.5 7.5V24.5H24.5V7.5H7.5Z"/><circle cx="16" cy="16" r="5"/>'],
+                                        'shield' => ['label' => 'Tech', 'svg' => '<path fill-rule="evenodd" d="M7.5 3H24.5L29 7.5V24.5L24.5 29H7.5L3 24.5V7.5L7.5 3ZM9.5 7.5L7.5 9.5V22.5L9.5 24.5H22.5L24.5 22.5V9.5L22.5 7.5H9.5Z"/><polygon points="13,11 19,11 21,13 21,19 19,21 13,21 11,19 11,13"/>'],
+                                    ];
+                                @endphp
+                                @foreach($eyeOptions as $eyeKey => $meta)
+                                    <div class="col">
+                                        <button type="button"
+                                                wire:click="$set('eyeShape', '{{ $eyeKey }}')"
+                                                class="btn btn-sm w-100 py-2.5 px-2 border rounded-3 d-flex flex-column align-items-center justify-content-center gap-1 {{ $eyeShape === $eyeKey ? 'btn-primary shadow-sm border-primary' : 'btn-light bg-white text-dark' }}">
+                                            <svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                                                {!! $meta['svg'] !!}
+                                            </svg>
+                                            <span class="fw-semibold fs-9">{{ $meta['label'] }}</span>
+                                        </button>
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
 

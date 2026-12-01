@@ -251,4 +251,34 @@ class Phase5DesignStudioTest extends TestCase
             'frame_text' => 'EXPLORE',
         ]);
     }
+
+    /**
+     * Test all 8 module patterns and 8 corner eye styles render valid SVGs and PNGs without errors.
+     */
+    public function test_all_module_patterns_and_corner_eye_styles_render_valid_svgs_and_pngs(): void
+    {
+        $generator = app(QRGeneratorService::class);
+        $exporter = app(\App\Services\QR\QRExportService::class);
+
+        foreach (array_keys(QRGeneratorService::moduleShapes()) as $moduleShape) {
+            foreach (array_keys(QRGeneratorService::eyeShapes()) as $eyeShape) {
+                $svg = $generator->generateSvg('https://qrmaster.local/style-check', [
+                    'module_shape' => $moduleShape,
+                    'eye_shape' => $eyeShape,
+                    'eye_color' => '#1d4ed8',
+                    'size' => 240,
+                ]);
+
+                $this->assertStringContainsString('<svg', $svg, "Failed SVG check for {$moduleShape}/{$eyeShape}");
+                $this->assertStringContainsString('<path', $svg, "Missing paths for {$moduleShape}/{$eyeShape}");
+            }
+
+            $png = $exporter->renderRaster('https://qrmaster.local/raster-check', 'png', [
+                'module_shape' => $moduleShape,
+                'eye_shape' => 'leaf',
+                'size' => 300,
+            ]);
+            $this->assertStringStartsWith("\x89PNG", $png, "Invalid PNG bytes for {$moduleShape}");
+        }
+    }
 }

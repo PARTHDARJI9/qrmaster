@@ -4,6 +4,8 @@ namespace App\Services\QR;
 
 use App\Models\QRCode as QRCodeModel;
 use App\Models\QRDesign;
+use App\Services\QR\Geometry\CustomEye;
+use App\Services\QR\Geometry\CustomModule;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use BaconQrCode\Renderer\Color\Alpha;
@@ -164,13 +166,53 @@ class QRGeneratorService
     */
 
     /**
+     * Supported Module Patterns metadata (single source of truth for UI & Studio).
+     *
+     * @return array<string, array{label: string, desc: string}>
+     */
+    public static function moduleShapes(): array
+    {
+        return [
+            'square' => ['label' => 'Classic', 'desc' => 'Sharp square blocks'],
+            'rounded' => ['label' => 'Rounded', 'desc' => 'Soft curved corners'],
+            'extra-rounded' => ['label' => 'Fluid', 'desc' => 'Smooth liquid blobs'],
+            'dots' => ['label' => 'Dots', 'desc' => 'Circular dot matrix'],
+            'classy' => ['label' => 'Classy', 'desc' => 'Diagonal petal leaves'],
+            'diamond' => ['label' => 'Diamond', 'desc' => '45° luxury rhombus'],
+            'star' => ['label' => 'Sparkle', 'desc' => '4-point star pattern'],
+            'bars-h' => ['label' => 'Bars', 'desc' => 'Connected pill stripes'],
+        ];
+    }
+
+    /**
+     * Supported Corner Eye Styles metadata.
+     *
+     * @return array<string, array{label: string, desc: string}>
+     */
+    public static function eyeShapes(): array
+    {
+        return [
+            'square' => ['label' => 'Square', 'desc' => 'Classic crisp frame'],
+            'soft-rounded' => ['label' => 'Squircle', 'desc' => 'Smooth rounded frame'],
+            'circle' => ['label' => 'Circle', 'desc' => 'Circular ring & dot'],
+            'rounded' => ['label' => 'Drop', 'desc' => 'Pointy corner leaf'],
+            'leaf' => ['label' => 'Leaf', 'desc' => 'Double petal corners'],
+            'diamond' => ['label' => 'Diamond', 'desc' => 'Bevelled gem corner'],
+            'dot-box' => ['label' => 'Box + Dot', 'desc' => 'Square rim, circle core'],
+            'shield' => ['label' => 'Tech', 'desc' => 'Chamfered cyber edge'],
+        ];
+    }
+
+    /**
      * Resolve module shape implementation.
      */
     protected function resolveModule(string $shape): ModuleInterface
     {
         return match (strtolower($shape)) {
-            'dots' => DotsModule::instance(),
-            'rounded' => new RoundnessModule(0.75),
+            'dots' => new DotsModule(0.86),
+            'rounded' => new RoundnessModule(0.72),
+            'extra-rounded' => new RoundnessModule(1.0),
+            'diamond', 'star', 'classy', 'bars-h', 'bars-v' => new CustomModule(strtolower($shape)),
             default => SquareModule::instance(),
         };
     }
@@ -181,7 +223,8 @@ class QRGeneratorService
     protected function resolveEye(string $shape, ModuleInterface $module): EyeInterface
     {
         return match (strtolower($shape)) {
-            'circle' => SimpleCircleEye::instance(),
+            'circle', 'soft-rounded', 'leaf', 'diamond', 'shield' => new CustomEye(strtolower($shape)),
+            'dot-box' => SimpleCircleEye::instance(),
             'rounded' => PointyEye::instance(),
             'square' => SquareEye::instance(),
             default => new ModuleEye($module),

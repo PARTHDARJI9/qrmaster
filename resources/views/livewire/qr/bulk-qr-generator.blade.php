@@ -277,17 +277,17 @@
                             <div class="col-6">
                                 <label class="form-label fs-9 fw-semibold text-muted mb-1">Module Shape</label>
                                 <select wire:model="moduleShape" class="form-select form-select-sm fs-9">
-                                    <option value="square">Square</option>
-                                    <option value="rounded">Rounded</option>
-                                    <option value="dots">Dots</option>
+                                    @foreach(\App\Services\QR\QRGeneratorService::moduleShapes() as $key => $shape)
+                                        <option value="{{ $key }}">{{ $shape['label'] }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div class="col-6">
                                 <label class="form-label fs-9 fw-semibold text-muted mb-1">Eye Shape</label>
                                 <select wire:model="eyeShape" class="form-select form-select-sm fs-9">
-                                    <option value="square">Square</option>
-                                    <option value="circle">Circle</option>
-                                    <option value="rounded">Pointy</option>
+                                    @foreach(\App\Services\QR\QRGeneratorService::eyeShapes() as $key => $eye)
+                                        <option value="{{ $key }}">{{ $eye['label'] }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                         </div>

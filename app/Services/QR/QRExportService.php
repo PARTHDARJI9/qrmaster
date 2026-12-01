@@ -216,12 +216,43 @@ class QRExportService
                     $pw = max(1, $px2 - $px1);
                     $ph = max(1, $py2 - $py1);
 
-                    if ($moduleShape === 'dots' && ! $isEye($x, $y)) {
-                        imagefilledellipse($img, $px1 + (int) ($pw / 2), $py1 + (int) ($ph / 2), $pw, $ph, $color);
-                    } elseif ($moduleShape === 'rounded' && ! $isEye($x, $y)) {
-                        $this->drawRoundedRect($img, $px1, $py1, $px2 - 1, $py2 - 1, (int) round($pw * 0.35), $color);
+                    if (! $isEye($x, $y)) {
+                        $cx = $px1 + (int) ($pw / 2);
+                        $cy = $py1 + (int) ($ph / 2);
+                        $pad = max(1, (int) round($pw * 0.05));
+
+                        match ($moduleShape) {
+                            'dots' => imagefilledellipse($img, $cx, $cy, max(2, $pw - $pad), max(2, $ph - $pad), $color),
+                            'rounded' => $this->drawRoundedRect($img, $px1, $py1, $px2 - 1, $py2 - 1, (int) round($pw * 0.35), $color),
+                            'extra-rounded' => $this->drawRoundedRect($img, $px1, $py1, $px2 - 1, $py2 - 1, (int) round($pw * 0.48), $color),
+                            'classy' => $this->drawRoundedRect($img, $px1 + $pad, $py1 + $pad, $px2 - 1 - $pad, $py2 - 1 - $pad, (int) round($pw * 0.4), $color),
+                            'diamond' => imagefilledpolygon($img, [
+                                $cx, $py1 + $pad,
+                                $px2 - 1 - $pad, $cy,
+                                $cx, $py2 - 1 - $pad,
+                                $px1 + $pad, $cy,
+                            ], $color),
+                            'star' => imagefilledpolygon($img, [
+                                $cx, $py1 + $pad,
+                                $cx + (int) round($pw * 0.18), $cy - (int) round($ph * 0.18),
+                                $px2 - 1 - $pad, $cy,
+                                $cx + (int) round($pw * 0.18), $cy + (int) round($ph * 0.18),
+                                $cx, $py2 - 1 - $pad,
+                                $cx - (int) round($pw * 0.18), $cy + (int) round($ph * 0.18),
+                                $px1 + $pad, $cy,
+                                $cx - (int) round($pw * 0.18), $cy - (int) round($ph * 0.18),
+                            ], $color),
+                            'bars-h' => $this->drawRoundedRect($img, $px1, $py1 + $pad, $px2 - 1, $py2 - 1 - $pad, (int) round($ph * 0.3), $color),
+                            'bars-v' => $this->drawRoundedRect($img, $px1 + $pad, $py1, $px2 - 1 - $pad, $py2 - 1, (int) round($pw * 0.3), $color),
+                            default => imagefilledrectangle($img, $px1, $py1, $px2 - 1, $py2 - 1, $color),
+                        };
                     } else {
-                        imagefilledrectangle($img, $px1, $py1, $px2 - 1, $py2 - 1, $color);
+                        $eyeShape = $options['eye_shape'] ?? 'square';
+                        if (in_array($eyeShape, ['circle', 'soft-rounded', 'rounded', 'leaf'], true)) {
+                            $this->drawRoundedRect($img, $px1, $py1, $px2 - 1, $py2 - 1, (int) round($pw * 0.25), $color);
+                        } else {
+                            imagefilledrectangle($img, $px1, $py1, $px2 - 1, $py2 - 1, $color);
+                        }
                     }
                 }
             }

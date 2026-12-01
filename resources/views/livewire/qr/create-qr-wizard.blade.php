@@ -1007,43 +1007,45 @@
         <div class="col-lg-5 col-xl-4">
             <div class="sticky-top" style="top: 1.25rem; z-index: 10;">
                 <div class="card shadow-sm border bg-white overflow-hidden">
-                    <div class="card-header bg-white py-2.5 px-3.5 d-flex align-items-center justify-content-between border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 fs-8">
-                                Live Preview
+                    <div class="card-header bg-white p-3 border-bottom">
+                        <!-- Row 1: Title Badge + Scannability Status -->
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2.5">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-8">
+                                <i class="bi bi-eye-fill me-1"></i>Live Preview
                             </span>
-                            <!-- Mode Tabs -->
-                            <div class="btn-group btn-group-sm" role="group">
-                                <button type="button" wire:click="$set('previewMode', 'canvas')" class="btn btn-xs {{ $previewMode === 'canvas' ? 'btn-primary' : 'btn-light border' }}">
-                                    <i class="bi bi-qr-code me-0.5"></i> Canvas
-                                </button>
-                                <button type="button" wire:click="$set('previewMode', 'desktop')" class="btn btn-xs {{ $previewMode === 'desktop' ? 'btn-primary' : 'btn-light border' }}">
-                                    <i class="bi bi-display me-0.5"></i> Screen
-                                </button>
-                                <button type="button" wire:click="$set('previewMode', 'print')" class="btn btn-xs {{ $previewMode === 'print' ? 'btn-primary' : 'btn-light border' }}">
-                                    <i class="bi bi-printer me-0.5"></i> Print
-                                </button>
-                            </div>
+
+                            <!-- Scannability Badge -->
+                            @if ($scannability['grade'] === 'excellent')
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fs-8 text-nowrap">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Excellent ({{ $scannability['contrast_ratio'] }}:1)
+                                </span>
+                            @elseif ($scannability['grade'] === 'good')
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-8 text-nowrap">
+                                    <i class="bi bi-check-circle me-1"></i>Good ({{ $scannability['contrast_ratio'] }}:1)
+                                </span>
+                            @elseif ($scannability['grade'] === 'caution')
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 fs-8 text-nowrap">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Caution ({{ $scannability['contrast_ratio'] }}:1)
+                                </span>
+                            @else
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fs-8 text-nowrap">
+                                    <i class="bi bi-x-circle-fill me-1"></i>Poor Contrast
+                                </span>
+                            @endif
                         </div>
 
-                        <!-- Scannability Badge -->
-                        @if ($scannability['grade'] === 'excellent')
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 fs-8">
-                                <i class="bi bi-check-circle-fill me-1"></i> Excellent ({{ $scannability['contrast_ratio'] }}:1)
-                            </span>
-                        @elseif ($scannability['grade'] === 'good')
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 fs-8">
-                                <i class="bi bi-check-circle me-1"></i> Good ({{ $scannability['contrast_ratio'] }}:1)
-                            </span>
-                        @elseif ($scannability['grade'] === 'caution')
-                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1 fs-8">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Caution ({{ $scannability['contrast_ratio'] }}:1)
-                            </span>
-                        @else
-                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 fs-8">
-                                <i class="bi bi-x-circle-fill me-1"></i> Poor Contrast
-                            </span>
-                        @endif
+                        <!-- Row 2: Full-width Clean Mode Tabs -->
+                        <div class="btn-group btn-group-sm w-100 bg-light p-1 rounded-pill border" role="group">
+                            <button type="button" wire:click="$set('previewMode', 'canvas')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'canvas' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                                <i class="bi bi-qr-code me-1"></i>Canvas
+                            </button>
+                            <button type="button" wire:click="$set('previewMode', 'desktop')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'desktop' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                                <i class="bi bi-display me-1"></i>Screen
+                            </button>
+                            <button type="button" wire:click="$set('previewMode', 'print')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'print' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                                <i class="bi bi-printer me-1"></i>Print
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Warnings Callout if Scannability is Degraded -->

@@ -149,48 +149,52 @@
             {{-- Left Column: Data Input --}}
             <div class="col-12 col-lg-7">
                 <div class="card border shadow-sm rounded-4 bg-white p-4 h-100">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h5 class="fw-bold text-dark mb-0">1. Enter Data</h5>
-                        <div class="btn-group btn-group-sm" role="group">
-                            <input type="radio" class="btn-check" wire:model.live="inputMethod" value="text" id="btnInputText">
-                            <label class="btn {{ $inputMethod === 'text' ? 'btn-primary' : 'btn-outline-secondary' }}" for="btnInputText">
-                                <i class="bi bi-textarea-t me-1"></i> Paste Text
-                            </label>
-
-                            <input type="radio" class="btn-check" wire:model.live="inputMethod" value="csv" id="btnInputCsv">
-                            <label class="btn {{ $inputMethod === 'csv' ? 'btn-primary' : 'btn-outline-secondary' }}" for="btnInputCsv">
-                                <i class="bi bi-filetype-csv me-1"></i> Upload CSV
-                            </label>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">1. Enter Data</h5>
+                            <small class="text-muted fs-8">Add URLs or names &amp; destinations in bulk</small>
+                        </div>
+                        <div class="btn-group btn-group-sm bg-light p-1 rounded-pill border" role="group">
+                            <button type="button" wire:click="$set('inputMethod', 'text')" class="btn btn-xs px-3 {{ $inputMethod === 'text' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                                <i class="bi bi-textarea-t me-1"></i>Paste Text
+                            </button>
+                            <button type="button" wire:click="$set('inputMethod', 'csv')" class="btn btn-xs px-3 {{ $inputMethod === 'csv' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                                <i class="bi bi-filetype-csv me-1"></i>Upload CSV
+                            </button>
                         </div>
                     </div>
 
                     @if ($inputMethod === 'text')
                         <div class="mb-3">
-                            <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                <label for="bulkTextInput" class="form-label small fw-semibold text-muted mb-0">
-                                    Format: <code>Name, Destination URL</code> (one per line)
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label for="bulkTextInput" class="form-label small fw-semibold text-secondary mb-0">
+                                    Format: <code class="bg-light px-1.5 py-0.5 rounded">Name, Destination URL</code> (one per line)
                                 </label>
-                                <button type="button" wire:click="loadSampleData" class="btn btn-xs btn-link text-decoration-none">
-                                    Load Sample Data
+                                <button type="button" wire:click="loadSampleData" class="btn btn-xs btn-outline-primary">
+                                    <i class="bi bi-magic me-1"></i>Load Sample Data
                                 </button>
                             </div>
                             <textarea id="bulkTextInput"
                                       wire:model="rawText"
                                       rows="10"
                                       class="form-control font-monospace fs-8"
+                                      style="border-radius: 16px;"
                                       placeholder="Summer Promo 1, https://mysite.com/summer-1&#10;Summer Promo 2, https://mysite.com/summer-2"></textarea>
-                            <small class="text-muted fs-9 mt-1 d-block">
-                                If you only provide a URL per line, names will be auto-generated.
+                            <small class="text-muted fs-8 mt-2 d-block">
+                                <i class="bi bi-info-circle text-primary me-1"></i>If you only provide a URL per line, names will be auto-generated.
                             </small>
                         </div>
                     @else
-                        <div class="mb-3">
-                            <label for="bulkCsvInput" class="form-label small fw-semibold text-muted mb-1.5">Upload CSV File</label>
-                            <input type="file" id="bulkCsvInput" wire:model="csvFile" class="form-control" accept=".csv,text/csv,text/plain">
-                            <small class="text-muted fs-9 mt-1 d-block">
-                                Accepted header: <code>name,payload,mode</code> (Max 5MB).
-                            </small>
-                            <div wire:loading wire:target="csvFile" class="text-primary small mt-1">
+                        <div class="mb-3 p-4 bg-light rounded-4 border border-dashed text-center">
+                            <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-circle shadow-xs p-3 mb-2" style="width: 56px; height: 56px;">
+                                <i class="bi bi-filetype-csv text-primary fs-3"></i>
+                            </div>
+                            <label for="bulkCsvInput" class="form-label fw-bold text-dark d-block mb-1">Upload CSV File</label>
+                            <p class="text-muted fs-8 mb-3">
+                                Accepted header: <code>name,payload,mode</code> (Max 5MB)
+                            </p>
+                            <input type="file" id="bulkCsvInput" wire:model="csvFile" class="form-control mx-auto" style="max-width: 380px;" accept=".csv,text/csv,text/plain">
+                            <div wire:loading wire:target="csvFile" class="text-primary small mt-2">
                                 <span class="spinner-border spinner-border-sm me-1"></span> Uploading CSV...
                             </div>
                         </div>
@@ -200,7 +204,7 @@
                         <button type="button"
                                 wire:click="parse"
                                 wire:loading.attr="disabled"
-                                class="btn btn-primary btn-sm px-4 shadow-sm">
+                                class="btn btn-primary px-4 py-2 shadow-sm">
                             <span wire:loading.remove>Parse &amp; Review Batch &rarr;</span>
                             <span wire:loading>
                                 <span class="spinner-border spinner-border-sm me-1"></span> Parsing...
@@ -213,7 +217,10 @@
             {{-- Right Column: Shared Batch Configuration --}}
             <div class="col-12 col-lg-5">
                 <div class="card border shadow-sm rounded-4 bg-white p-4 h-100">
-                    <h5 class="fw-bold text-dark mb-3">2. Batch Defaults</h5>
+                    <div class="mb-3">
+                        <h5 class="fw-bold text-dark mb-0">2. Batch Defaults</h5>
+                        <small class="text-muted fs-8">Configure shared tracking mode, folder &amp; design</small>
+                    </div>
 
                     {{-- QR Mode Default --}}
                     <div class="mb-3">

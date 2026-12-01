@@ -70,6 +70,16 @@ class DashboardController extends Controller
         $recentScans = QRScan::with('qrCode')->orderByDesc('scanned_at')->take(8)->get();
         $uniqueScannersTotal = (int) QRScan::distinct('visitor_hash')->count('visitor_hash');
 
+        $featuredQr = $mostScannedQr ?? $recentQrCodes->first();
+        $featuredQrThumbnail = null;
+        if ($featuredQr) {
+            try {
+                $featuredQrThumbnail = app(\App\Services\QR\QRGeneratorService::class)->generateDataUriForModel($featuredQr, ['size' => 110]);
+            } catch (\Throwable) {
+                $featuredQrThumbnail = null;
+            }
+        }
+
         $qrTypeDistribution = QRCodeModel::select('type', DB::raw('count(*) as count'))
             ->groupBy('type')
             ->pluck('count', 'type')
@@ -98,6 +108,7 @@ class DashboardController extends Controller
             'scansToday',
             'scansThisWeek',
             'mostScannedQr',
+            'featuredQrThumbnail',
             'recentQrCodes',
             'popularQrCodes',
             'recentScans',

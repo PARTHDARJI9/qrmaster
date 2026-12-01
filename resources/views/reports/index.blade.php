@@ -4,31 +4,47 @@
 @section('breadcrumb', 'Reports')
 
 @section('header')
-<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-    <div>
-        <h4 class="fw-bold text-dark mb-1">Reports &amp; Data Export Center</h4>
-        <p class="text-secondary small mb-0">
-            Export raw click events, geographic metrics, UTM parameters, and short link catalogs with automatic CSV formula injection protection.
-        </p>
+<div class="container-fluid px-3 px-lg-4 pt-3">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h3 fw-bold text-dark mb-0">Reports &amp; Data Export Center</h1>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill fs-8">
+                    CSV &amp; Security
+                </span>
+            </div>
+            <p class="text-secondary small mb-0">
+                Export raw click events, geographic metrics, UTM parameters, and short link catalogs with automatic CSV formula injection protection.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ route('qr.library') }}" class="btn btn-light border btn-sm shadow-xs">
+                <i class="bi bi-collection me-1 text-primary"></i>QR Library
+            </a>
+            <a href="{{ route('qr.analytics.index') }}" class="btn btn-outline-primary btn-sm shadow-xs">
+                <i class="bi bi-bar-chart-fill me-1"></i>QR Analytics
+            </a>
+        </div>
     </div>
 </div>
 @endsection
 
 @section('content')
+<div class="container-fluid px-3 px-lg-4 pb-4">
 <!-- Quick Export Cards -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card h-100 border shadow-xs bg-white p-3.5">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-3 p-2">
+        <div class="card h-100 border shadow-xs bg-white p-4 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle" style="width: 44px; height: 44px;">
                     <i class="bi bi-file-earmark-spreadsheet fs-5"></i>
                 </div>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Full Log</span>
             </div>
             <h6 class="fw-bold mb-1 text-dark">All-Time Click Events</h6>
-            <p class="text-muted small mb-3">Complete chronological click records with visitor hashes, geo coordinates, and UTM campaign tags.</p>
+            <p class="text-muted small mb-4">Complete chronological click records with visitor hashes, geo coordinates, and UTM campaign tags.</p>
             <div class="mt-auto">
-                <a href="{{ route('reports.export.clicks', ['period' => 'all']) }}" class="btn btn-sm btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs">
+                <a href="{{ route('reports.export.clicks', ['period' => 'all']) }}" class="btn btn-sm btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs">
                     <i class="bi bi-download"></i>
                     <span>Export All Clicks ({{ number_format($totalClicks) }})</span>
                 </a>
@@ -37,17 +53,17 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card h-100 border shadow-xs bg-white p-3.5">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-inline-flex align-items-center justify-content-center bg-info-subtle text-info rounded-3 p-2">
+        <div class="card h-100 border shadow-xs bg-white p-4 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center bg-info-subtle text-info rounded-circle" style="width: 44px; height: 44px;">
                     <i class="bi bi-calendar3 fs-5"></i>
                 </div>
                 <span class="badge bg-info-subtle text-info border border-info-subtle">Recent</span>
             </div>
             <h6 class="fw-bold mb-1 text-dark">Last 30 Days Traffic</h6>
-            <p class="text-muted small mb-3">Recent 30-day traffic events scoped for monthly performance reviews and marketing reporting.</p>
+            <p class="text-muted small mb-4">Recent 30-day traffic events scoped for monthly performance reviews and marketing reporting.</p>
             <div class="mt-auto">
-                <a href="{{ route('reports.export.clicks', ['period' => '30d']) }}" class="btn btn-sm btn-outline-info w-100 d-inline-flex align-items-center justify-content-center gap-1.5">
+                <a href="{{ route('reports.export.clicks', ['period' => '30d']) }}" class="btn btn-sm btn-outline-info w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1.5">
                     <i class="bi bi-download"></i>
                     <span>Export Last 30 Days</span>
                 </a>
@@ -56,17 +72,17 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card h-100 border shadow-xs bg-white p-3.5">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-3 p-2">
+        <div class="card h-100 border shadow-xs bg-white p-4 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style="width: 44px; height: 44px;">
                     <i class="bi bi-link-45deg fs-5"></i>
                 </div>
                 <span class="badge bg-success-subtle text-success border border-success-subtle">Catalog</span>
             </div>
             <h6 class="fw-bold mb-1 text-dark">Links Master Summary</h6>
-            <p class="text-muted small mb-3">Full inventory of short links, destinations, active statuses, total clicks, and expiration rules.</p>
+            <p class="text-muted small mb-4">Full inventory of short links, destinations, active statuses, total clicks, and expiration rules.</p>
             <div class="mt-auto">
-                <a href="{{ route('reports.export.links') }}" class="btn btn-sm btn-outline-success w-100 d-inline-flex align-items-center justify-content-center gap-1.5">
+                <a href="{{ route('reports.export.links') }}" class="btn btn-sm btn-outline-success w-100 py-2 d-inline-flex align-items-center justify-content-center gap-1.5">
                     <i class="bi bi-download"></i>
                     <span>Export Links ({{ number_format($totalLinks) }})</span>
                 </a>
@@ -78,7 +94,7 @@
 <!-- Custom Filtered Export Form -->
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
-        <x-card title="Custom Filtered CSV Export" subtitle="Select specific criteria for tailored reports">
+        <x-card class="h-100 mb-0" title="Custom Filtered CSV Export" subtitle="Select specific criteria for tailored reports">
             <form method="GET" action="{{ route('reports.export.clicks') }}">
                 <div class="row g-3">
                     <!-- Period Selection -->
@@ -138,7 +154,7 @@
 
     <!-- Security & Safeguards Sidebar -->
     <div class="col-lg-4">
-        <x-card title="Export Protections" subtitle="Data safety and compliance rules">
+        <x-card class="h-100 mb-0" title="Export Protections" subtitle="Data safety and compliance rules">
             <div class="list-group list-group-flush small">
                 <div class="list-group-item px-0 py-2.5">
                     <div class="d-flex align-items-center gap-2 mb-1">
@@ -172,6 +188,7 @@
             </div>
         </x-card>
     </div>
+</div>
 </div>
 @endsection
 

@@ -53,56 +53,68 @@
             $percent = min(100, round(($currentScans / $targetGoal) * 100));
         @endphp
 
-        <div class="qrm-card hover-lift p-3.5 mb-4">
-            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-                <div class="d-flex align-items-center gap-3">
+        <div class="qrm-card hover-lift p-3.5 mb-4" style="background: linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%);">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3 min-width-0 flex-grow-1">
                     <!-- QR Thumbnail Preview -->
-                    <div class="rounded-3 bg-light border p-2 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs" style="width: 68px; height: 68px;">
-                        @if ($featuredQr && $featuredQr->file_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($featuredQr->file_path))
+                    <div class="rounded-3 bg-white border p-1.5 d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs" style="width: 74px; height: 74px;">
+                        @if (!empty($featuredQrThumbnail))
+                            <img src="{{ $featuredQrThumbnail }}" alt="{{ $featuredQr?->name ?? 'QR' }}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                        @elseif ($featuredQr && $featuredQr->file_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($featuredQr->file_path))
                             <img src="{{ asset('storage/' . $featuredQr->file_path) }}" alt="QR" style="width: 100%; height: 100%; object-fit: contain;">
                         @else
-                            <i class="bi bi-qr-code text-primary fs-2"></i>
+                            <i class="bi bi-qr-code text-primary fs-1"></i>
                         @endif
                     </div>
-                    <div>
-                        <div class="d-flex align-items-center gap-1.5 mb-0.5">
+                    <div class="min-width-0 flex-grow-1">
+                        <div class="d-flex align-items-center gap-1.5 flex-wrap mb-1">
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fs-9 fw-bold">
                                 {{ $featuredQr ? strtoupper($featuredQr->mode) : 'DYNAMIC' }}
                             </span>
                             <span class="badge bg-light text-secondary border rounded-pill fs-9">
                                 {{ $featuredQr ? strtoupper($featuredQr->type) : 'URL' }}
                             </span>
+                            @if ($featuredQr)
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill fs-9">
+                                    Active
+                                </span>
+                            @endif
                         </div>
-                        <h6 class="fw-bold text-dark mb-1 fs-6">
-                            {{ $featuredQr ? $featuredQr->name : 'Primary LinkScope Campaign' }}
+                        <h6 class="fw-bold text-dark mb-0.5 fs-6 text-truncate">
+                            {{ $featuredQr ? $featuredQr->name : 'Create Your First Dynamic QR Campaign' }}
                         </h6>
-                        <small class="text-muted fs-8 font-monospace text-truncate d-block" style="max-width: 320px;">
-                            {{ $featuredQr ? ($featuredQr->destination_url ?: $featuredQr->redirect_url) : 'https://qrmaster.onrender.com' }}
+                        <small class="text-muted fs-8 font-monospace text-truncate d-block">
+                            {{ $featuredQr ? ($featuredQr->destination_url ?: ($featuredQr->content_payload ?: $featuredQr->redirect_url)) : 'https://qrmaster.onrender.com' }}
                         </small>
                     </div>
                 </div>
 
-                <!-- Progress & Start Pill Button -->
-                <div class="d-flex align-items-center gap-3 flex-shrink-0 ms-sm-auto">
-                    <div class="text-end d-none d-md-block" style="min-width: 110px;">
+                <!-- Progress & Action Pill Buttons -->
+                <div class="d-flex align-items-center justify-content-between justify-content-md-end gap-3 flex-shrink-0">
+                    <div class="text-start text-md-end" style="min-width: 120px;">
                         <small class="text-muted fs-9 fw-semibold d-block">Progress to 50 Scans</small>
-                        <div class="progress my-1" style="height: 6px; border-radius: 4px; width: 110px; background-color: #e2e8f0;">
-                            <div id="qrm-dash-spotlight-bar" class="progress-bar bg-primary" role="progressbar" style="width: {{ max(10, $percent) }}%"></div>
+                        <div class="progress my-1" style="height: 6px; border-radius: 4px; width: 120px; background-color: #e2e8f0;">
+                            <div id="qrm-dash-spotlight-bar" class="progress-bar bg-primary" role="progressbar" style="width: {{ max(6, $percent) }}%"></div>
                         </div>
                         <span id="qrm-dash-spotlight-text" data-qr-id="{{ $featuredQr?->id ?? 0 }}" class="fs-9 fw-bold text-dark">{{ $currentScans }} / {{ $targetGoal }} Scans ({{ $percent }}%)</span>
                     </div>
 
-                    @if ($featuredQr)
-                        <a href="{{ route('qr.analytics.show', $featuredQr->id) }}" class="btn btn-primary rounded-pill px-3.5 py-2 fs-8 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs">
-                            <i class="bi bi-play-fill fs-6"></i>
-                            <span>View Stats</span>
-                        </a>
-                    @else
-                        <a href="{{ route('qr.create') }}" class="btn btn-primary rounded-pill px-3.5 py-2 fs-8 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs">
-                            <i class="bi bi-plus-lg fs-7"></i>
-                            <span>Create First QR</span>
-                        </a>
-                    @endif
+                    <div class="d-flex align-items-center gap-1.5">
+                        @if ($featuredQr)
+                            <a href="{{ route('qr.edit', $featuredQr->id) }}" class="btn btn-light border rounded-pill px-2.5 py-2 fs-8 fw-semibold shadow-xs" title="Edit QR">
+                                <i class="bi bi-pencil text-primary"></i>
+                            </a>
+                            <a href="{{ route('qr.analytics.show', $featuredQr->id) }}" class="btn btn-primary rounded-pill px-3.5 py-2 fs-8 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs text-nowrap">
+                                <i class="bi bi-graph-up"></i>
+                                <span>View Stats</span>
+                            </a>
+                        @else
+                            <a href="{{ route('qr.create') }}" class="btn btn-primary rounded-pill px-3.5 py-2 fs-8 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs text-nowrap">
+                                <i class="bi bi-plus-lg fs-7"></i>
+                                <span>Create First QR</span>
+                            </a>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -167,41 +179,73 @@
             </div>
         </div>
 
-        <!-- 4. Popular Types & Formats ("Popular Languages" Style) -->
+        <!-- 4. Popular Types & Formats ("Popular Languages" Smooth Horizontal Scroll Style) -->
         <div class="d-flex align-items-center justify-content-between mb-2 px-1">
             <h6 class="fw-bold text-dark mb-0 fs-6">Popular Encoders</h6>
-            <a href="{{ route('qr.create') }}" class="text-primary text-decoration-none fw-bold fs-8">View All Formats &rarr;</a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('qr.create') }}" class="text-primary text-decoration-none fw-bold fs-8 me-1">View All &rarr;</a>
+                <button type="button" onclick="document.getElementById('qrm-encoders-track').scrollBy({left: -220, behavior: 'smooth'})" class="btn btn-sm btn-white rounded-circle border shadow-xs d-inline-flex align-items-center justify-content-center p-0" style="width: 28px; height: 28px;" title="Scroll Left">
+                    <i class="bi bi-chevron-left fs-9"></i>
+                </button>
+                <button type="button" onclick="document.getElementById('qrm-encoders-track').scrollBy({left: 220, behavior: 'smooth'})" class="btn btn-sm btn-white rounded-circle border shadow-xs d-inline-flex align-items-center justify-content-center p-0" style="width: 28px; height: 28px;" title="Scroll Right">
+                    <i class="bi bi-chevron-right fs-9"></i>
+                </button>
+            </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2 overflow-x-auto pb-2 mb-4 text-nowrap" style="scrollbar-width: none;">
-            <a href="{{ route('qr.create') }}?type=wifi" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs bg-white text-dark text-decoration-none hover-lift">
+        <div id="qrm-encoders-track" class="qrm-encoder-scroll mb-4" onwheel="if (Math.abs(event.deltaY) > 0) { this.scrollLeft += event.deltaY; event.preventDefault(); }">
+            <a href="{{ route('qr.create') }}?type=wifi" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
                 <span class="fs-6">📶</span>
                 <span class="fw-bold fs-8">Wi-Fi Connect</span>
                 <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill fs-9">4.9 ★</span>
             </a>
 
-            <a href="{{ route('qr.create') }}?type=file" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs bg-white text-dark text-decoration-none hover-lift">
+            <a href="{{ route('qr.create') }}?type=file" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
                 <span class="fs-6">📄</span>
                 <span class="fw-bold fs-8">PDF / Document</span>
                 <span class="badge bg-primary-subtle text-primary rounded-pill fs-9">4.9 ★</span>
             </a>
 
-            <a href="{{ route('qr.create') }}?type=maps" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs bg-white text-dark text-decoration-none hover-lift">
+            <a href="{{ route('qr.create') }}?type=maps" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
                 <span class="fs-6">📍</span>
                 <span class="fw-bold fs-8">Google Maps</span>
                 <span class="badge bg-success-subtle text-success rounded-pill fs-9">4.8 ★</span>
             </a>
 
-            <a href="{{ route('qr.create') }}?type=event" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs bg-white text-dark text-decoration-none hover-lift">
+            <a href="{{ route('qr.create') }}?type=event" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
                 <span class="fs-6">📅</span>
                 <span class="fw-bold fs-8">Event Calendar</span>
                 <span class="badge bg-secondary-subtle text-secondary rounded-pill fs-9">4.8 ★</span>
             </a>
 
-            <a href="{{ route('qr.create') }}?type=social" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs bg-white text-dark text-decoration-none hover-lift">
+            <a href="{{ route('qr.create') }}?type=social" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
                 <span class="fs-6">🌟</span>
                 <span class="fw-bold fs-8">Social Hub</span>
                 <span class="badge bg-danger-subtle text-danger rounded-pill fs-9">4.7 ★</span>
+            </a>
+
+            <a href="{{ route('qr.create') }}?type=phone" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
+                <span class="fs-6">📞</span>
+                <span class="fw-bold fs-8">Phone Call</span>
+                <span class="badge bg-info-subtle text-info rounded-pill fs-9">4.7 ★</span>
+            </a>
+
+            <a href="{{ route('qr.create') }}?type=email" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
+                <span class="fs-6">✉️</span>
+                <span class="fw-bold fs-8">Email Action</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill fs-9">4.6 ★</span>
+            </a>
+
+            <a href="{{ route('qr.create') }}?type=sms" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
+                <span class="fs-6">💬</span>
+                <span class="fw-bold fs-8">SMS Message</span>
+                <span class="badge bg-success-subtle text-success rounded-pill fs-9">4.6 ★</span>
+            </a>
+
+            <a href="{{ route('qr.create') }}?type=text" class="btn btn-sm btn-white border rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-2 shadow-xs text-dark text-decoration-none hover-lift">
+                <span class="fs-6">📝</span>
+                <span class="fw-bold fs-8">Plain Text</span>
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill fs-9">4.5 ★</span>
             </a>
         </div>
 

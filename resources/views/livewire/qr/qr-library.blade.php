@@ -348,26 +348,11 @@
                             </div>
 
                             {{-- QR Code Thumbnail Container --}}
-                            <div class="p-3 text-center bg-light border-top border-bottom my-2 position-relative" style="min-height: 190px;">
-                                @if (isset($thumbnails[$qr->id]) && $thumbnails[$qr->id])
-                                    <img src="{{ $thumbnails[$qr->id] }}"
-                                         alt="{{ $qr->name }}"
-                                         class="img-fluid rounded shadow-xs bg-white p-1.5"
-                                         style="max-width: 160px; max-height: 160px;"
-                                         loading="lazy">
-                                @else
-                                    <div class="d-inline-flex align-items-center justify-content-center bg-white rounded p-4 text-muted">
-                                        <i class="bi bi-qr-code fs-1"></i>
-                                    </div>
-                                @endif
-
-                                {{-- Badges overlay --}}
-                                <div class="position-absolute bottom-0 start-0 p-2 d-flex gap-1">
+                            <div class="px-3 pt-2 pb-3 text-center bg-light border-top border-bottom my-2">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
                                     <span class="badge {{ $qr->isDynamic() ? 'bg-primary' : 'bg-secondary' }} rounded-pill px-2 py-0.5 fs-9">
                                         {{ ucfirst($qr->mode) }}
                                     </span>
-                                </div>
-                                <div class="position-absolute bottom-0 end-0 p-2">
                                     @if ($qr->status === 'active')
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 fs-9">Active</span>
                                     @elseif ($qr->status === 'paused')
@@ -378,12 +363,26 @@
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5 fs-9">{{ ucfirst($qr->status) }}</span>
                                     @endif
                                 </div>
+
+                                @if (isset($thumbnails[$qr->id]) && $thumbnails[$qr->id])
+                                    <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-3 shadow-xs border p-2">
+                                        <img src="{{ $thumbnails[$qr->id] }}"
+                                             alt="{{ $qr->name }}"
+                                             class="img-fluid"
+                                             style="max-width: 146px; max-height: 146px; object-fit: contain;"
+                                             loading="lazy">
+                                    </div>
+                                @else
+                                    <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-3 border p-4 text-muted">
+                                        <i class="bi bi-qr-code fs-1"></i>
+                                    </div>
+                                @endif
                             </div>
 
                             {{-- Card Details --}}
                             <div class="card-body p-3 pt-1 d-flex flex-column justify-content-between">
                                 <div>
-                                    <div class="d-flex align-items-center gap-1.5 mb-1">
+                                    <div class="d-flex align-items-center gap-1.5 flex-wrap mb-1.5">
                                         <span class="badge bg-light text-dark border fs-9 text-uppercase">{{ $qr->type }}</span>
                                         @if ($qr->folder)
                                             <span class="badge bg-info-subtle text-info border border-info-subtle fs-9">
@@ -407,27 +406,37 @@
                                     </div>
                                 </div>
 
-                                {{-- Card Footer Quick Actions --}}
-                                <div class="pt-2 border-top d-flex align-items-center justify-content-between mt-2">
-                                    <div class="text-muted fs-8 d-flex align-items-center gap-1" title="Total Scans">
-                                        <i class="bi bi-eye text-primary"></i>
-                                        <span class="fw-semibold text-dark">{{ number_format($qr->scan_count) }}</span> scans
+                                {{-- Card Footer: Clean Scans Bar + Balanced Action Pills --}}
+                                <div class="pt-2.5 border-top mt-2">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <a href="{{ route('qr.analytics.show', $qr->id) }}" class="text-decoration-none d-inline-flex align-items-center gap-1.5 fs-8 text-dark" title="View Scan Analytics">
+                                            <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center" style="width: 24px; height: 24px;">
+                                                <i class="bi bi-bar-chart-fill" style="font-size: 0.72rem;"></i>
+                                            </span>
+                                            <span class="fw-bold font-monospace">{{ number_format($qr->scan_count) }}</span>
+                                            <span class="text-muted">scans</span>
+                                        </a>
+                                        <a href="{{ route('qr.analytics.show', $qr->id) }}" class="text-primary text-decoration-none fs-9 fw-bold">
+                                            Stats &rarr;
+                                        </a>
                                     </div>
-                                    <div class="d-flex align-items-center gap-1">
+
+                                    <div class="d-flex align-items-center gap-1.5">
                                         <button type="button"
                                                 wire:click="startEditDestination({{ $qr->id }})"
-                                                class="btn btn-outline-secondary btn-xs rounded-pill shadow-xs d-inline-flex align-items-center gap-1 px-2"
-                                                title="Edit QR Destination URL">
+                                                class="btn btn-light border btn-xs flex-fill shadow-xs d-inline-flex align-items-center justify-content-center gap-1"
+                                                title="Edit QR Title, Mode or URL">
                                             <i class="bi bi-pencil text-primary"></i>
                                             <span>Edit</span>
                                         </button>
                                         <a href="{{ route('qr.export.show', $qr) }}"
-                                           class="btn btn-outline-primary btn-xs rounded-pill shadow-xs px-2"
+                                           class="btn btn-outline-primary btn-xs flex-fill shadow-xs d-inline-flex align-items-center justify-content-center gap-1"
                                            title="Export Center (PNG, SVG, JPG, Print Sheet)">
-                                            <i class="bi bi-printer me-0.5"></i> Export
+                                            <i class="bi bi-printer"></i>
+                                            <span>Export</span>
                                         </a>
                                         <a href="{{ route('qr.download.file', [$qr, 'svg']) }}"
-                                           class="btn btn-light border btn-xs rounded-pill shadow-xs"
+                                           class="btn btn-primary btn-xs shadow-xs d-inline-flex align-items-center justify-content-center px-2.5"
                                            title="Download Vector SVG">
                                             <i class="bi bi-download"></i>
                                         </a>
@@ -522,17 +531,21 @@
                                         <div class="fs-9 text-muted">{{ $qr->created_at->diffForHumans() }}</div>
                                     </td>
                                     <td class="text-end pe-3">
-                                        <div class="btn-group btn-group-sm">
-                                            <button type="button" wire:click="startEditDestination({{ $qr->id }})" class="btn btn-light border btn-sm shadow-xs" title="Edit Destination URL">
+                                        <div class="d-inline-flex align-items-center gap-1.5">
+                                            <button type="button" wire:click="startEditDestination({{ $qr->id }})" class="btn btn-light border btn-xs shadow-xs" title="Edit QR">
                                                 <i class="bi bi-pencil text-primary"></i>
                                             </button>
-                                            <a href="{{ route('qr.download.file', [$qr, 'svg']) }}" class="btn btn-light border btn-sm shadow-xs" title="Download SVG">
+                                            <a href="{{ route('qr.export.show', $qr->id) }}" class="btn btn-outline-primary btn-xs shadow-xs" title="Export &amp; Print">
+                                                <i class="bi bi-printer"></i>
+                                            </a>
+                                            <a href="{{ route('qr.download.file', [$qr, 'svg']) }}" class="btn btn-primary btn-xs shadow-xs" title="Download SVG">
                                                 <i class="bi bi-download"></i>
                                             </a>
-                                            <button type="button" class="btn btn-light border btn-sm dropdown-toggle dropdown-toggle-split shadow-xs" data-bs-toggle="dropdown">
-                                                <span class="visually-hidden">Toggle Actions</span>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-1">
+                                            <div class="dropdown d-inline-block">
+                                                <button type="button" class="btn btn-light border btn-xs shadow-xs" data-bs-toggle="dropdown" title="More Actions">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-1">
                                                 @if ($qr->trashed())
                                                     <li><button class="dropdown-item text-success" wire:click="restore({{ $qr->id }})"><i class="bi bi-arrow-counterclockwise me-2"></i> Restore</button></li>
                                                     <li><button class="dropdown-item text-danger" wire:click="forceDelete({{ $qr->id }})" onclick="return confirm('Permanently delete this QR?')"><i class="bi bi-trash3 me-2"></i> Delete Forever</button></li>
@@ -547,7 +560,8 @@
                                                     <li><hr class="dropdown-divider my-1"></li>
                                                     <li><button class="dropdown-item text-danger" wire:click="trash({{ $qr->id }})"><i class="bi bi-trash me-2"></i> Move to Trash</button></li>
                                                 @endif
-                                            </ul>
+                                                </ul>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>

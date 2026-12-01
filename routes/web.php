@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr/bulk/download-zip', [QRBulkStudioController::class, 'downloadZip'])->name('qr.bulk.download-zip');
     Route::get('/qr/backup/download', [QRBackupController::class, 'downloadZip'])->name('qr.backup.download');
     Route::get('/qr/backup/json', [QRBackupController::class, 'downloadJson'])->name('qr.backup.json');
+    Route::get('/qr/live-stats', [QRAnalyticsController::class, 'liveStats'])->name('qr.analytics.live-stats');
     Route::get('/qr/analytics', [QRAnalyticsController::class, 'index'])->name('qr.analytics.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
     Route::get('/qr/{qrCode}/edit', [QRStudioController::class, 'edit'])->name('qr.edit');

@@ -154,13 +154,13 @@
                     <!-- Flame Streak Counter -->
                     <div class="qrm-streak-pill" title="QR Scans Recorded Today">
                         <i class="bi bi-fire text-danger fs-6"></i>
-                        <span>{{ $scansTodayCount }}</span>
+                        <span id="qrm-topbar-scans-today">{{ $scansTodayCount }}</span>
                     </div>
 
                     <!-- Diamond Points / Total QRs -->
                     <div class="qrm-gem-pill" title="Total Active QR Codes">
                         <i class="bi bi-gem text-primary fs-6"></i>
-                        <span>{{ $totalQrsCount }}</span>
+                        <span id="qrm-topbar-total-qrs">{{ $totalQrsCount }}</span>
                     </div>
 
                     <!-- Language Selector Pill -->
@@ -257,7 +257,18 @@
     @stack('modals')
     @stack('scripts')
 
-    <!-- Interactive Sidebar Drawer Script -->
+    <!-- Live Scan Toast Notification -->
+    <div id="qrm-live-scan-toast" class="position-fixed bottom-0 end-0 m-3 p-3 bg-white border border-success-subtle rounded-4 shadow-lg d-none align-items-center gap-2.5" style="z-index: 1080; max-width: 320px;">
+        <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+            <i class="bi bi-qr-code-scan fs-5"></i>
+        </div>
+        <div class="min-width-0">
+            <div class="fw-bold text-dark fs-8" id="qrm-toast-title">New QR Scan Detected!</div>
+            <small class="text-muted fs-9 d-block text-truncate" id="qrm-toast-sub">Live counts updated automatically</small>
+        </div>
+    </div>
+
+    <!-- Interactive Sidebar Drawer & Global Real-Time Scan Sync Script -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const sidebar = document.getElementById('qrm-sidebar');
@@ -280,6 +291,66 @@
             if (openBtn) openBtn.addEventListener('click', openSidebar);
             if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
             if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+            // Real-Time Live Scan Poller (Updates all counters & tables without page refresh)
+            const liveEndpoint = @json(route('qr.analytics.live-stats'));
+            let lastKnownTotalScans = null;
+            let toastTimer = null;
+
+            function showLiveScanToast(latestScan, totalScans) {
+                const toast = document.getElementById('qrm-live-scan-toast');
+                const title = document.getElementById('qrm-toast-title');
+                const sub = document.getElementById('qrm-toast-sub');
+                if (!toast || !title || !sub) return;
+
+                title.textContent = latestScan
+                    ? `New Scan: ${latestScan.qr_name}`
+                    : `New QR Scan! Total: ${totalScans}`;
+                sub.textContent = latestScan
+                    ? `${latestScan.device_category} · ${latestScan.os} · ${latestScan.browser}${latestScan.country_code ? ' · ' + latestScan.country_code : ''}`
+                    : 'Dashboard & analytics updated live';
+
+                toast.classList.remove('d-none');
+                toast.classList.add('d-flex');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('d-none');
+                    toast.classList.remove('d-flex');
+                }, 4500);
+            }
+
+            async function pollLiveStats() {
+                if (document.hidden) return;
+                try {
+                    const query = window.QRM_LIVE_QUERY || '';
+                    const res = await fetch(liveEndpoint + query, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    const todayEl = document.getElementById('qrm-topbar-scans-today');
+                    if (todayEl) todayEl.textContent = data.scans_today;
+
+                    const totalQrsEl = document.getElementById('qrm-topbar-total-qrs');
+                    if (totalQrsEl) totalQrsEl.textContent = data.total_qrs;
+
+                    if (lastKnownTotalScans !== null && data.total_scans > lastKnownTotalScans) {
+                        const latest = Array.isArray(data.recent_scans) && data.recent_scans.length > 0 ? data.recent_scans[0] : null;
+                        showLiveScanToast(latest, data.total_scans);
+                    }
+                    lastKnownTotalScans = data.total_scans;
+
+                    window.dispatchEvent(new CustomEvent('qrm:live-stats', { detail: data }));
+                } catch (e) {
+                    // Silent retry on next interval
+                }
+            }
+
+            window.qrmTriggerLivePoll = pollLiveStats;
+            setTimeout(pollLiveStats, 1200);
+            setInterval(pollLiveStats, 2500);
         });
     </script>
 </body>

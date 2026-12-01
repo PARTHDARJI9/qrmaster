@@ -1,4 +1,4 @@
-<div class="container-fluid px-3 px-lg-4 py-4" wire:poll.10s>
+<div class="container-fluid px-3 px-lg-4 py-4" wire:poll.2s>
     {{-- Flash Notifications --}}
     @if (session()->has('success'))
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm rounded-3 mb-4" role="alert">

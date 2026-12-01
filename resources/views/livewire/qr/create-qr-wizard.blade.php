@@ -897,16 +897,56 @@
                         </p>
 
                         @if ($mode === 'dynamic' && $savedPublicId)
-                            <div class="p-3 bg-light rounded-3 border mb-4 text-start" style="max-width: 580px; margin: 0 auto;">
-                                <div class="d-flex align-items-center justify-content-between mb-1">
+                            <div wire:poll.2s class="p-3.5 bg-light rounded-4 border mb-4 text-start" style="max-width: 600px; margin: 0 auto;">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                                     <span class="fs-8 fw-bold text-dark"><i class="bi bi-broadcast text-primary me-1"></i> Public Scan Redirect URL:</span>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle fs-9"><i class="bi bi-activity me-1"></i>Tracking Active</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle fs-9 d-inline-flex align-items-center gap-1">
+                                        <span class="rounded-circle bg-success d-inline-block" style="width: 6px; height: 6px;"></span>
+                                        Live Scan Tracking Active
+                                    </span>
                                 </div>
-                                <div class="font-monospace small text-primary fw-bold text-truncate mb-2">
-                                    {{ url('/r/' . $savedPublicId) }}
+                                <div class="font-monospace small text-primary fw-bold text-truncate mb-3">
+                                    {{ $savedQrLiveStats['redirect_url'] ?? url('/r/' . $savedPublicId) }}
                                 </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <a href="{{ url('/r/' . $savedPublicId) }}" target="_blank" class="btn btn-xs btn-outline-primary shadow-xs d-inline-flex align-items-center gap-1">
+
+                                <!-- Real-Time Live Scan Counter Box -->
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <div class="bg-white rounded-3 border p-2.5 text-center shadow-xs">
+                                            <div class="fs-9 text-muted text-uppercase fw-bold">Total Scans</div>
+                                            <div class="h4 fw-bold text-primary mb-0">{{ number_format($savedQrLiveStats['scan_count'] ?? 0) }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="bg-white rounded-3 border p-2.5 text-center shadow-xs">
+                                            <div class="fs-9 text-muted text-uppercase fw-bold">Unique People</div>
+                                            <div class="h4 fw-bold text-success mb-0">{{ number_format($savedQrLiveStats['unique_people'] ?? 0) }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (!empty($savedQrLiveStats['latest_scan']))
+                                    <div class="p-2 bg-white rounded-3 border mb-3 fs-8 d-flex align-items-center justify-content-between">
+                                        <span class="text-success fw-semibold">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Last Scan: {{ $savedQrLiveStats['latest_scan']['device'] }} &middot; {{ $savedQrLiveStats['latest_scan']['os'] }} &middot; {{ $savedQrLiveStats['latest_scan']['browser'] }}
+                                            @if ($savedQrLiveStats['latest_scan']['country'])
+                                                ({{ $savedQrLiveStats['latest_scan']['country'] }})
+                                            @endif
+                                        </span>
+                                        <small class="text-muted">{{ $savedQrLiveStats['latest_scan']['time_ago'] }}</small>
+                                    </div>
+                                @endif
+
+                                @if (str_contains(url('/'), '127.0.0.1') || str_contains(url('/'), 'localhost'))
+                                    <div class="p-2 bg-warning-subtle border border-warning-subtle rounded-3 mb-3 fs-9 text-dark">
+                                        <i class="bi bi-phone me-1 text-warning-emphasis"></i>
+                                        <strong>Localhost Note:</strong> This QR encodes <code>127.0.0.1</code> (only accessible on this PC). Use "Test Scan Link" below on this PC, or scan on <strong>qrmaster.onrender.com</strong> with your mobile phone!
+                                    </div>
+                                @endif
+
+                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                    <a href="{{ $savedQrLiveStats['redirect_url'] ?? url('/r/' . $savedPublicId) }}" target="_blank" class="btn btn-xs btn-primary shadow-xs d-inline-flex align-items-center gap-1">
                                         <i class="bi bi-box-arrow-up-right"></i>
                                         <span>Test Scan Link (Record Scan Now)</span>
                                     </a>

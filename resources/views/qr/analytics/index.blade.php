@@ -78,7 +78,7 @@
                         <i class="bi bi-qr-code fs-6"></i>
                     </div>
                 </div>
-                <div class="h3 fw-bold text-dark mt-2 mb-0">{{ number_format($summary['total_scans']) }}</div>
+                <div id="qrm-analytics-total-scans" class="h3 fw-bold text-dark mt-2 mb-0">{{ number_format($summary['total_scans']) }}</div>
                 <div class="fs-9 text-muted mt-1">Across all dynamic QR codes</div>
             </div>
         </div>
@@ -91,7 +91,7 @@
                         <i class="bi bi-people fs-6"></i>
                     </div>
                 </div>
-                <div class="h3 fw-bold text-success mt-2 mb-0">{{ number_format($summary['unique_scans']) }}</div>
+                <div id="qrm-analytics-unique-scans" class="h3 fw-bold text-success mt-2 mb-0">{{ number_format($summary['unique_scans']) }}</div>
                 <div class="fs-9 text-muted mt-1">Deduplicated HMAC visitor tokens</div>
             </div>
         </div>
@@ -104,8 +104,8 @@
                         <i class="bi bi-phone fs-6"></i>
                     </div>
                 </div>
-                <div class="h3 fw-bold text-primary mt-2 mb-0">{{ $summary['mobile_percentage'] }}%</div>
-                <div class="fs-9 text-muted mt-1">{{ number_format($summary['mobile_scans']) }} mobile scans</div>
+                <div id="qrm-analytics-mobile-pct" class="h3 fw-bold text-primary mt-2 mb-0">{{ $summary['mobile_percentage'] }}%</div>
+                <div id="qrm-analytics-mobile-scans" class="fs-9 text-muted mt-1">{{ number_format($summary['mobile_scans']) }} mobile scans</div>
             </div>
         </div>
 
@@ -117,7 +117,7 @@
                         <i class="bi bi-trophy fs-6"></i>
                     </div>
                 </div>
-                <div class="h5 fw-bold text-dark mt-2 mb-0 text-truncate" title="{{ $summary['top_qr']?->name ?? 'None' }}">
+                <div id="qrm-analytics-top-name" class="h5 fw-bold text-dark mt-2 mb-0 text-truncate" title="{{ $summary['top_qr']?->name ?? 'None' }}">
                     {{ $summary['top_qr']?->name ?? 'No scans yet' }}
                 </div>
                 <div class="fs-9 text-muted mt-1">
@@ -347,7 +347,7 @@
                         <th class="text-end pe-4">Referrer</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y">
+                <tbody id="qrm-analytics-recent-scans-tbody" class="divide-y">
                     @forelse ($recentScans as $scan)
                         <tr>
                             <td class="ps-4 text-nowrap">
@@ -410,11 +410,23 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
+window.QRM_LIVE_QUERY = @json('?charts=1&period=' . urlencode($period) . ($startDate ? '&start_date=' . urlencode($startDate) : '') . ($endDate ? '&end_date=' . urlencode($endDate) : ''));
+
 document.addEventListener('DOMContentLoaded', function () {
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str ?? '';
+        return div.innerHTML;
+    }
+
+    let timelineChart = null;
+    let deviceChart = null;
+    let hourlyChart = null;
+
     // 1. Scan Activity Timeline Chart (Line Chart)
     const timelineCtx = document.getElementById('qrScanTimelineChart');
     if (timelineCtx) {
-        new Chart(timelineCtx, {
+        timelineChart = new Chart(timelineCtx, {
             type: 'line',
             data: {
                 labels: @json($timeSeries['labels']),
@@ -469,7 +481,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const deviceCtx = document.getElementById('qrDeviceChart');
     if (deviceCtx) {
         const deviceData = @json($deviceBreakdown);
-        new Chart(deviceCtx, {
+        deviceChart = new Chart(deviceCtx, {
             type: 'doughnut',
             data: {
                 labels: deviceData.map(d => d.category),
@@ -497,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // 3. Hourly Scan Distribution (Bar Chart)
     const hourlyCtx = document.getElementById('qrHourlyChart');
     if (hourlyCtx) {
-        new Chart(hourlyCtx, {
+        hourlyChart = new Chart(hourlyCtx, {
             type: 'bar',
             data: {
                 labels: @json($hourly['labels']),
@@ -526,6 +538,72 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Real-time zero-refresh live stats listener
+    window.addEventListener('qrm:live-stats', function (e) {
+        const data = e.detail;
+        if (!data || !data.summary) return;
+
+        const elTotal = document.getElementById('qrm-analytics-total-scans');
+        const elUnique = document.getElementById('qrm-analytics-unique-scans');
+        const elMobPct = document.getElementById('qrm-analytics-mobile-pct');
+        const elMobScans = document.getElementById('qrm-analytics-mobile-scans');
+        const elTopName = document.getElementById('qrm-analytics-top-name');
+
+        if (elTotal) elTotal.textContent = Number(data.summary.total_scans || 0).toLocaleString();
+        if (elUnique) elUnique.textContent = Number(data.summary.unique_scans || 0).toLocaleString();
+        if (elMobPct) elMobPct.textContent = `${data.summary.mobile_percentage || 0}%`;
+        if (elMobScans) elMobScans.textContent = `${Number(data.summary.mobile_scans || 0).toLocaleString()} mobile scans`;
+        if (elTopName) elTopName.textContent = data.summary.top_qr_name || 'No scans yet';
+
+        if (timelineChart && data.time_series) {
+            timelineChart.data.labels = data.time_series.labels;
+            timelineChart.data.datasets[0].data = data.time_series.total;
+            timelineChart.data.datasets[1].data = data.time_series.unique;
+            timelineChart.update('none');
+        }
+
+        if (deviceChart && Array.isArray(data.device_breakdown)) {
+            deviceChart.data.labels = data.device_breakdown.map(d => d.category);
+            deviceChart.data.datasets[0].data = data.device_breakdown.map(d => d.count);
+            deviceChart.update('none');
+        }
+
+        if (hourlyChart && data.hourly) {
+            hourlyChart.data.labels = data.hourly.labels;
+            hourlyChart.data.datasets[0].data = data.hourly.counts;
+            hourlyChart.update('none');
+        }
+
+        const tbody = document.getElementById('qrm-analytics-recent-scans-tbody');
+        if (tbody && Array.isArray(data.recent_scans) && data.recent_scans.length > 0) {
+            tbody.innerHTML = data.recent_scans.slice(0, 10).map(scan => `
+                <tr>
+                    <td class="ps-4 text-nowrap">
+                        <div class="fw-semibold text-dark">${escapeHtml(scan.exact_time)}</div>
+                        <small class="text-muted">${escapeHtml(scan.time_ago)}</small>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-dark">${escapeHtml(scan.qr_name)}</div>
+                        <div class="text-muted font-monospace fs-9">/r/${escapeHtml(scan.public_id)}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border">${escapeHtml(scan.device_category)}</span>
+                        <span class="text-muted ms-1">${escapeHtml(scan.os)}</span>
+                    </td>
+                    <td>${escapeHtml(scan.browser)}</td>
+                    <td>
+                        ${scan.country_code ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(scan.country_code)}</span>` : '<span class="text-muted">-</span>'}
+                    </td>
+                    <td><span class="font-monospace text-muted fs-9">${escapeHtml(scan.visitor_token)}</span></td>
+                    <td class="text-center">
+                        ${scan.is_unique ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Unique</span>' : '<span class="badge bg-light text-muted border">Repeat</span>'}
+                    </td>
+                    <td class="text-end pe-4 text-muted text-truncate" style="max-width: 140px;">${escapeHtml(scan.referrer)}</td>
+                </tr>
+            `).join('');
+        }
+    });
 });
 </script>
 @endpush

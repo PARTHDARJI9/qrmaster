@@ -592,6 +592,18 @@ class CreateQrWizard extends Component
     {
         $generator = app(QRGeneratorService::class);
         $payload = $this->payload;
+
+        // On Step 5 for Dynamic QRs, encode the live trackable redirect URL (/r/{public_id})
+        // so scanning straight from the Step 5 screen records scans immediately!
+        if ($this->step === 5 && $this->mode === 'dynamic' && $this->savedQrCodeId) {
+            $savedQr = QRCodeModel::find($this->savedQrCodeId);
+            if ($savedQr) {
+                $payload = $savedQr->getEffectivePayload();
+            } elseif ($this->savedPublicId) {
+                $payload = url('/r/' . $this->savedPublicId);
+            }
+        }
+
         if (empty($payload)) {
             $payload = ($this->mode === 'dynamic') ? 'https://qrmaster.onrender.com' : 'QRMASTER Studio';
         }
@@ -876,6 +888,44 @@ class CreateQrWizard extends Component
     }
 
     /**
+     * Live scan stats for the newly saved/edited QR code on Step 5.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getSavedQrLiveStatsProperty(): ?array
+    {
+        if ($this->step !== 5 || ! $this->savedQrCodeId) {
+            return null;
+        }
+
+        $qr = QRCodeModel::find($this->savedQrCodeId);
+        if (! $qr) {
+            return null;
+        }
+
+        $uniquePeople = \App\Models\QRScan::where('qr_code_id', $qr->id)
+            ->distinct('visitor_hash')
+            ->count('visitor_hash');
+
+        $latestScan = \App\Models\QRScan::where('qr_code_id', $qr->id)
+            ->orderByDesc('scanned_at')
+            ->first();
+
+        return [
+            'scan_count' => (int) $qr->scan_count,
+            'unique_people' => (int) $uniquePeople,
+            'redirect_url' => $qr->redirect_url,
+            'latest_scan' => $latestScan ? [
+                'device' => ucfirst($latestScan->device_category ?? 'Mobile'),
+                'os' => $latestScan->os ?? 'Unknown',
+                'browser' => $latestScan->browser ?? 'Browser',
+                'country' => $latestScan->country_code,
+                'time_ago' => $latestScan->scanned_at?->diffForHumans() ?? 'Just now',
+            ] : null,
+        ];
+    }
+
+    /**
      * Render the Livewire component view.
      */
     public function render(): View
@@ -886,6 +936,7 @@ class CreateQrWizard extends Component
             'scannability' => $this->scannability,
             'presets' => $this->presets,
             'userTemplates' => $this->userTemplates,
+            'savedQrLiveStats' => $this->savedQrLiveStats,
         ]);
     }
 }

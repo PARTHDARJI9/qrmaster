@@ -87,9 +87,9 @@
                     <div class="text-end d-none d-md-block" style="min-width: 110px;">
                         <small class="text-muted fs-9 fw-semibold d-block">Progress to 50 Scans</small>
                         <div class="progress my-1" style="height: 6px; border-radius: 4px; width: 110px; background-color: #e2e8f0;">
-                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ max(10, $percent) }}%"></div>
+                            <div id="qrm-dash-spotlight-bar" class="progress-bar bg-primary" role="progressbar" style="width: {{ max(10, $percent) }}%"></div>
                         </div>
-                        <span class="fs-9 fw-bold text-dark">{{ $currentScans }} / {{ $targetGoal }} Scans ({{ $percent }}%)</span>
+                        <span id="qrm-dash-spotlight-text" data-qr-id="{{ $featuredQr?->id ?? 0 }}" class="fs-9 fw-bold text-dark">{{ $currentScans }} / {{ $targetGoal }} Scans ({{ $percent }}%)</span>
                     </div>
 
                     @if ($featuredQr)
@@ -254,7 +254,7 @@
                                         <span class="text-secondary fw-medium">{{ strtoupper($item->type) }}</span>
                                     </td>
                                     <td class="text-center">
-                                        <span class="fw-bold text-dark font-monospace">{{ number_format($item->scan_count) }}</span>
+                                        <span data-qr-scan-count="{{ $item->id }}" class="fw-bold text-dark font-monospace">{{ number_format($item->scan_count) }}</span>
                                     </td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
@@ -287,18 +287,22 @@
         <div class="qrm-card p-4 mt-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h6 class="fw-bold text-dark mb-0 fs-6">Live Scan Activity</h6>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle fs-9">
+                        <span id="qrm-dash-scan-badge" class="badge bg-success-subtle text-success border border-success-subtle fs-9">
                             {{ number_format($totalScans) }} Scans &middot; {{ number_format($uniqueScannersTotal ?? 0) }} Unique People
                         </span>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-9 d-inline-flex align-items-center gap-1">
+                            <span class="rounded-circle bg-primary d-inline-block" style="width: 6px; height: 6px;"></span>
+                            Live Auto-Update
+                        </span>
                     </div>
-                    <small class="text-muted fs-8">Real-time phone &amp; browser scans with device, OS, and country breakdown</small>
+                    <small class="text-muted fs-8">Real-time phone &amp; browser scans update automatically without refreshing</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" onclick="window.location.reload()" class="btn btn-xs btn-light border d-inline-flex align-items-center gap-1">
+                    <button type="button" onclick="window.qrmTriggerLivePoll && window.qrmTriggerLivePoll()" class="btn btn-xs btn-light border d-inline-flex align-items-center gap-1">
                         <i class="bi bi-arrow-clockwise text-primary"></i>
-                        <span>Refresh</span>
+                        <span>Sync Now</span>
                     </button>
                     <a href="{{ route('qr.analytics.index') }}" class="btn btn-xs btn-outline-primary">
                         Full Analytics &rarr;
@@ -306,7 +310,7 @@
                 </div>
             </div>
 
-            @if (isset($recentScans) && $recentScans->count() > 0)
+            <div id="qrm-dash-live-scans-table-wrap" class="{{ (isset($recentScans) && $recentScans->count() > 0) ? '' : 'd-none' }}">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 fs-8">
                         <thead class="table-light fs-9 text-uppercase text-muted">
@@ -319,49 +323,50 @@
                                 <th class="border-0 text-end rounded-end">Time</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            @foreach ($recentScans as $scan)
-                                <tr>
-                                    <td>
-                                        <div class="fw-bold text-dark text-truncate" style="max-width: 150px;">
-                                            {{ $scan->qrCode->name ?? 'QR Code' }}
-                                        </div>
-                                        <small class="text-muted font-monospace fs-9">/r/{{ $scan->qrCode->public_id ?? '-' }}</small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-light text-dark border">{{ ucfirst($scan->device_category ?? 'Mobile') }}</span>
-                                        <span class="text-muted ms-1">{{ $scan->os ?? 'Unknown' }}</span>
-                                    </td>
-                                    <td class="text-secondary">{{ $scan->browser ?? 'Browser' }}</td>
-                                    <td class="text-center">
-                                        @if ($scan->country_code)
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ strtoupper($scan->country_code) }}</span>
-                                        @else
-                                            <span class="text-muted">-</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if ($scan->is_unique)
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Unique</span>
-                                        @else
-                                            <span class="badge bg-light text-muted border">Repeat</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end text-nowrap text-muted">
-                                        {{ $scan->scanned_at->diffForHumans() }}
-                                    </td>
-                                </tr>
-                            @endforeach
+                        <tbody id="qrm-dash-live-scans-tbody">
+                            @if (isset($recentScans))
+                                @foreach ($recentScans as $scan)
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-dark text-truncate" style="max-width: 150px;">
+                                                {{ $scan->qrCode->name ?? 'QR Code' }}
+                                            </div>
+                                            <small class="text-muted font-monospace fs-9">/r/{{ $scan->qrCode->public_id ?? '-' }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">{{ ucfirst($scan->device_category ?? 'Mobile') }}</span>
+                                            <span class="text-muted ms-1">{{ $scan->os ?? 'Unknown' }}</span>
+                                        </td>
+                                        <td class="text-secondary">{{ $scan->browser ?? 'Browser' }}</td>
+                                        <td class="text-center">
+                                            @if ($scan->country_code)
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ strtoupper($scan->country_code) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            @if ($scan->is_unique)
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle">Unique</span>
+                                            @else
+                                                <span class="badge bg-light text-muted border">Repeat</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end text-nowrap text-muted">
+                                            {{ $scan->scanned_at->diffForHumans() }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @endif
                         </tbody>
                     </table>
                 </div>
-            @else
-                <div class="text-center py-4 text-muted">
-                    <i class="bi bi-broadcast fs-2 d-block mb-2 text-primary opacity-50"></i>
-                    <p class="mb-1 fs-8 fw-semibold text-dark">Waiting for first live scan</p>
-                    <small class="fs-8 d-block">Create a Dynamic QR code and scan it with any mobile camera to see live visitor counts, device OS, and location here immediately.</small>
-                </div>
-            @endif
+            </div>
+            <div id="qrm-dash-live-scans-empty" class="text-center py-4 text-muted {{ (isset($recentScans) && $recentScans->count() > 0) ? 'd-none' : '' }}">
+                <i class="bi bi-broadcast fs-2 d-block mb-2 text-primary opacity-50"></i>
+                <p class="mb-1 fs-8 fw-semibold text-dark">Waiting for first live scan</p>
+                <small class="fs-8 d-block">Create a Dynamic QR code and scan it with any mobile camera to see live visitor counts, device OS, and location here immediately.</small>
+            </div>
         </div>
     </div>
 
@@ -389,10 +394,10 @@
             <div class="qrm-goal-ring">
                 <svg viewBox="0 0 100 100">
                     <circle class="ring-bg" cx="50" cy="50" r="45" />
-                    <circle class="ring-progress" cx="50" cy="50" r="45" style="stroke-dashoffset: {{ $dashoffset }};" />
+                    <circle id="qrm-dash-daily-ring" class="ring-progress" cx="50" cy="50" r="45" style="stroke-dashoffset: {{ $dashoffset }};" />
                 </svg>
                 <div class="ring-text">
-                    <div class="value">{{ $scansToday }} / {{ $dailyGoalTarget }}</div>
+                    <div id="qrm-dash-daily-value" class="value">{{ $scansToday }} / {{ $dailyGoalTarget }}</div>
                     <div class="label">scans today</div>
                 </div>
             </div>
@@ -430,8 +435,8 @@
                 <span class="badge bg-light text-muted border rounded-pill fs-9">Top Scanned</span>
             </div>
 
-            @if ($popularQrCodes->count() > 0)
-                <div class="d-flex flex-column gap-1">
+            <div id="qrm-dash-leaderboard-list" class="d-flex flex-column gap-1">
+                @if ($popularQrCodes->count() > 0)
                     @foreach ($popularQrCodes as $index => $topQr)
                         @php $rank = $index + 1; @endphp
                         <a href="{{ route('qr.analytics.show', $topQr->id) }}" class="qrm-leaderboard-item text-decoration-none">
@@ -464,12 +469,12 @@
                             </div>
                         </a>
                     @endforeach
-                </div>
-            @else
-                <div class="text-center py-3 text-muted fs-8">
-                    Scan your dynamic QR code to appear on the leaderboard!
-                </div>
-            @endif
+                @else
+                    <div class="text-center py-3 text-muted fs-8">
+                        Scan your dynamic QR code to appear on the leaderboard!
+                    </div>
+                @endif
+            </div>
         </div>
 
         <!-- Widget 3: Milestone Gift Box Card (Matching Lingora Bottom Right) -->
@@ -513,3 +518,113 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str ?? '';
+        return div.innerHTML;
+    }
+
+    window.addEventListener('qrm:live-stats', function (e) {
+        const data = e.detail;
+        if (!data) return;
+
+        // 1. Update Daily Goal Ring
+        const dailyTarget = 20;
+        const scansToday = Number(data.scans_today || 0);
+        const pct = Math.min(100, Math.round((scansToday / dailyTarget) * 100));
+        const dashoffset = 283 - (283 * (pct / 100));
+        const ringEl = document.getElementById('qrm-dash-daily-ring');
+        const valEl = document.getElementById('qrm-dash-daily-value');
+        if (ringEl) ringEl.style.strokeDashoffset = dashoffset;
+        if (valEl) valEl.textContent = `${scansToday} / ${dailyTarget}`;
+
+        // 2. Update Scan Activity Badge (Total Scans & Unique People)
+        const badgeEl = document.getElementById('qrm-dash-scan-badge');
+        if (badgeEl) {
+            badgeEl.textContent = `${Number(data.total_scans || 0).toLocaleString()} Scans · ${Number(data.unique_people || 0).toLocaleString()} Unique People`;
+        }
+
+        // 3. Update Spotlight Campaign Progress
+        const spotlightText = document.getElementById('qrm-dash-spotlight-text');
+        const spotlightBar = document.getElementById('qrm-dash-spotlight-bar');
+        if (spotlightText && Array.isArray(data.popular_qrs)) {
+            const targetId = Number(spotlightText.dataset.qrId || 0);
+            const match = data.popular_qrs.find(q => q.id === targetId) || data.popular_qrs[0];
+            if (match) {
+                const sPct = Math.min(100, Math.round((match.scan_count / 50) * 100));
+                spotlightText.textContent = `${match.scan_count} / 50 Scans (${sPct}%)`;
+                if (spotlightBar) spotlightBar.style.width = `${Math.max(10, sPct)}%`;
+            }
+        }
+
+        // 4. Update Recent QR Codes scan counts
+        if (Array.isArray(data.recent_qrs)) {
+            data.recent_qrs.forEach(q => {
+                document.querySelectorAll(`[data-qr-scan-count="${q.id}"]`).forEach(el => {
+                    el.textContent = Number(q.scan_count || 0).toLocaleString();
+                });
+            });
+        }
+
+        // 5. Update Live Scan Activity Table
+        const wrap = document.getElementById('qrm-dash-live-scans-table-wrap');
+        const empty = document.getElementById('qrm-dash-live-scans-empty');
+        const tbody = document.getElementById('qrm-dash-live-scans-tbody');
+        if (tbody && Array.isArray(data.recent_scans)) {
+            if (data.recent_scans.length > 0) {
+                if (wrap) wrap.classList.remove('d-none');
+                if (empty) empty.classList.add('d-none');
+                tbody.innerHTML = data.recent_scans.slice(0, 8).map(scan => `
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-dark text-truncate" style="max-width: 150px;">${escapeHtml(scan.qr_name)}</div>
+                            <small class="text-muted font-monospace fs-9">/r/${escapeHtml(scan.public_id)}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">${escapeHtml(scan.device_category)}</span>
+                            <span class="text-muted ms-1">${escapeHtml(scan.os)}</span>
+                        </td>
+                        <td class="text-secondary">${escapeHtml(scan.browser)}</td>
+                        <td class="text-center">
+                            ${scan.country_code ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${escapeHtml(scan.country_code)}</span>` : '<span class="text-muted">-</span>'}
+                        </td>
+                        <td class="text-center">
+                            ${scan.is_unique ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Unique</span>' : '<span class="badge bg-light text-muted border">Repeat</span>'}
+                        </td>
+                        <td class="text-end text-nowrap text-muted">${escapeHtml(scan.time_ago)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // 6. Update Leaderboard
+        const lbList = document.getElementById('qrm-dash-leaderboard-list');
+        if (lbList && Array.isArray(data.popular_qrs) && data.popular_qrs.length > 0) {
+            lbList.innerHTML = data.popular_qrs.map((topQr, idx) => {
+                const rank = idx + 1;
+                const medal = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : rank));
+                const rankCls = rank <= 3 ? `rank-${rank}` : 'rank-other';
+                return `
+                    <a href="${escapeHtml(topQr.url)}" class="qrm-leaderboard-item text-decoration-none">
+                        <div class="rank-badge ${rankCls}">${medal}</div>
+                        <div class="qr-avatar"><i class="bi bi-qr-code"></i></div>
+                        <div class="min-width-0 flex-grow-1">
+                            <div class="fw-bold text-dark fs-8 text-truncate mb-0">${escapeHtml(topQr.name)}</div>
+                            <small class="text-muted fs-9">${escapeHtml(topQr.type)} &middot; ${escapeHtml(topQr.mode)}</small>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <span class="fw-bold text-primary font-monospace fs-8">${Number(topQr.scan_count || 0).toLocaleString()}</span>
+                            <small class="text-muted fs-9 d-block">scans</small>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+    });
+});
+</script>
+@endpush

@@ -23,39 +23,43 @@ class EnsureDatabaseMigrated
         }
 
         if (! self::$verified && ! app()->runningUnitTests()) {
+            $lockPath = storage_path('framework/migrate.lock');
+            $fp = @fopen($lockPath, 'c+');
+            if ($fp) {
+                @flock($fp, LOCK_EX);
+            }
+
             try {
                 $needsSessions = config('session.driver') === 'database' && ! Schema::hasTable('sessions');
                 $needsUsers = ! Schema::hasTable('users');
 
                 if ($needsUsers || $needsSessions) {
-                    $lockPath = storage_path('framework/migrate.lock');
-                    $fp = @fopen($lockPath, 'c+');
-                    if ($fp) {
-                        @flock($fp, LOCK_EX);
+                    Artisan::call('migrate', ['--force' => true]);
+
+                    if (! Schema::hasTable('users')) {
+                        throw new \RuntimeException('Migrations finished without creating users table. Output: ' . trim(Artisan::output()));
                     }
 
-                    try {
-                        // Re-check inside lock in case another worker just migrated
-                        if (! Schema::hasTable('users') || (config('session.driver') === 'database' && ! Schema::hasTable('sessions'))) {
-                            Artisan::call('migrate', ['--force' => true]);
-                            if (! Schema::hasTable('users')) {
-                                throw new \RuntimeException('Migrations completed without creating users table.');
-                            }
-                            Artisan::call('db:seed', ['--class' => 'AdminUserSeeder', '--force' => true]);
-                        }
-                    } finally {
-                        if ($fp) {
-                            @flock($fp, LOCK_UN);
-                            @fclose($fp);
-                        }
-                    }
+                    Artisan::call('db:seed', ['--class' => 'AdminUserSeeder', '--force' => true]);
                 }
 
                 self::$verified = true;
             } catch (Throwable $e) {
                 error_log('[QRMASTER EnsureDatabaseMigrated] ' . $e->getMessage());
-                if (config('session.driver') === 'database') {
-                    config(['session.driver' => 'file']);
+
+                return response(
+                    '<h2>QRMASTER Database Initialization Error</h2>'
+                    . '<p>Connection: <code>' . e((string) config('database.default')) . '</code></p>'
+                    . '<pre style="background:#f8fafc;padding:12px;border:1px solid #cbd5e1;border-radius:8px;white-space:pre-wrap;">'
+                    . e($e->getMessage() . "\n" . trim(Artisan::output()))
+                    . '</pre>',
+                    503,
+                    ['Content-Type' => 'text/html; charset=UTF-8']
+                );
+            } finally {
+                if ($fp) {
+                    @flock($fp, LOCK_UN);
+                    @fclose($fp);
                 }
             }
         }

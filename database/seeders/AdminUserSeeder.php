@@ -23,13 +23,16 @@ class AdminUserSeeder extends Seeder
         ];
 
         foreach ($accounts as $acc) {
-            if (! User::where('email', $acc['email'])->exists()) {
+            $existing = User::where('email', $acc['email'])->first();
+            if (! $existing) {
                 User::create([
                     'name' => $acc['name'],
                     'email' => $acc['email'],
                     'password' => Hash::make($acc['password']),
                     'is_active' => true,
                 ]);
+            } elseif (! $existing->is_active) {
+                $existing->update(['is_active' => true]);
             }
         }
     }

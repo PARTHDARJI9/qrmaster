@@ -39,7 +39,9 @@ class EnsureDatabaseMigrated
                     if (! Schema::hasTable('users')) {
                         throw new \RuntimeException('Migrations finished without creating users table. Output: ' . trim(Artisan::output()));
                     }
+                }
 
+                if (! \App\Models\User::where('email', 'parmarparth1718@gmail.com')->exists()) {
                     Artisan::call('db:seed', ['--class' => 'AdminUserSeeder', '--force' => true]);
                 }
 

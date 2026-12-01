@@ -434,4 +434,62 @@ class Phase10LifecycleAndBackupTest extends TestCase
         $response->assertHeader('Content-Type', 'application/zip');
         $this->assertStringContainsString('qrmaster-backup-', $response->headers->get('Content-Disposition') ?? '');
     }
+
+    public function test_backup_restore_preserves_public_id_scan_count_and_scans_via_controller(): void
+    {
+        $qr = QRCodeModel::create([
+            'public_id' => 'KEEP-MY-QR1',
+            'name' => 'Posted Instagram QR',
+            'type' => 'url',
+            'mode' => 'dynamic',
+            'destination_url' => 'https://example.com/instagram-campaign',
+            'status' => 'active',
+            'scan_count' => 42,
+        ]);
+
+        \App\Models\QRScan::create([
+            'qr_code_id' => $qr->id,
+            'scanned_at' => now()->subHour(),
+            'visitor_hash' => hash('sha256', 'v_keep'),
+            'ip_hash' => hash('sha256', 'ip_keep'),
+            'device_category' => 'mobile',
+            'os' => 'Android',
+            'browser' => 'Chrome',
+            'country_code' => 'IN',
+            'region' => 'Gujarat',
+            'city' => 'Ahmedabad',
+            'is_unique' => true,
+        ]);
+
+        $jsonDump = $this->backupService->exportJsonDump();
+
+        // Simulate wipe before restore
+        \App\Models\QRScan::query()->delete();
+        $qr->forceDelete();
+
+        $this->assertDatabaseMissing('qr_codes', ['public_id' => 'KEEP-MY-QR1']);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('backup.json', $jsonDump);
+        $response = $this->actingAs($this->owner)->post(route('qr.backup.restore'), [
+            'backup_file' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('qr_codes', [
+            'public_id' => 'KEEP-MY-QR1',
+            'name' => 'Posted Instagram QR',
+            'scan_count' => 42,
+        ]);
+
+        $this->assertDatabaseHas('qr_scans', [
+            'region' => 'Gujarat',
+            'city' => 'Ahmedabad',
+        ]);
+
+        // Restored /r/{public_id} resolves properly & increments from 42 -> 43
+        $this->get('/r/KEEP-MY-QR1')->assertRedirect('https://example.com/instagram-campaign');
+        $this->assertEquals(43, QRCodeModel::where('public_id', 'KEEP-MY-QR1')->value('scan_count'));
+    }
 }

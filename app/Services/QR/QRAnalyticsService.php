@@ -197,7 +197,11 @@ class QRAnalyticsService
         $end = $range['end'];
 
         $driver = DB::connection()->getDriverName();
-        $dateExpr = $driver === 'sqlite' ? "strftime('%Y-%m-%d', scanned_at)" : 'DATE(scanned_at)';
+        $dateExpr = match ($driver) {
+            'sqlite' => "strftime('%Y-%m-%d', scanned_at)",
+            'pgsql' => "TO_CHAR(scanned_at, 'YYYY-MM-DD')",
+            default => 'DATE(scanned_at)',
+        };
 
         $query = $this->buildQuery($filters);
         $rawRecords = $query
@@ -251,7 +255,11 @@ class QRAnalyticsService
     public function getHourlyDistribution(array $filters = []): array
     {
         $driver = DB::connection()->getDriverName();
-        $hourExpr = $driver === 'sqlite' ? "CAST(strftime('%H', scanned_at) AS INTEGER)" : 'HOUR(scanned_at)';
+        $hourExpr = match ($driver) {
+            'sqlite' => "CAST(strftime('%H', scanned_at) AS INTEGER)",
+            'pgsql' => 'CAST(EXTRACT(HOUR FROM scanned_at) AS INTEGER)',
+            default => 'HOUR(scanned_at)',
+        };
 
         $query = $this->buildQuery($filters);
         $raw = $query
@@ -405,12 +413,13 @@ class QRAnalyticsService
      */
     public function getStateBreakdown(array $filters = [], int $limit = 36): array
     {
+        $boolTrue = DB::connection()->getDriverName() === 'pgsql' ? 'TRUE' : '1';
         $query = $this->buildQuery($filters);
         $records = $query
             ->select(
                 'region',
                 DB::raw('COUNT(*) as scans'),
-                DB::raw('SUM(CASE WHEN is_unique = 1 THEN 1 ELSE 0 END) as unique_scans')
+                DB::raw("SUM(CASE WHEN is_unique = {$boolTrue} THEN 1 ELSE 0 END) as unique_scans")
             )
             ->whereNotNull('region')
             ->where('region', '!=', '')
@@ -443,13 +452,14 @@ class QRAnalyticsService
      */
     public function getCityBreakdown(array $filters = [], int $limit = 15): array
     {
+        $boolTrue = DB::connection()->getDriverName() === 'pgsql' ? 'TRUE' : '1';
         $query = $this->buildQuery($filters);
         $records = $query
             ->select(
                 'city',
                 'region',
                 DB::raw('COUNT(*) as scans'),
-                DB::raw('SUM(CASE WHEN is_unique = 1 THEN 1 ELSE 0 END) as unique_scans')
+                DB::raw("SUM(CASE WHEN is_unique = {$boolTrue} THEN 1 ELSE 0 END) as unique_scans")
             )
             ->whereNotNull('city')
             ->where('city', '!=', '')

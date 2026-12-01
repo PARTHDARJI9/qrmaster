@@ -115,6 +115,55 @@
                 @endforeach
             </div>
         </x-card>
+
+        <!-- QR Persistence & Backup / Restore -->
+        @php
+            $activeDriver = config('database.default');
+            $sqlitePath = config('database.connections.sqlite.database', '');
+            $isEphemeralContainerDb = $activeDriver === 'sqlite' && str_starts_with((string) $sqlitePath, '/var/www/');
+        @endphp
+        <x-card title="QR Data Persistence &amp; Backup" subtitle="Protect your live /r/{code} QR links &amp; scan counts across deploys">
+            <div class="d-flex align-items-center justify-content-between p-2.5 rounded-3 border mb-3 {{ $isEphemeralContainerDb ? 'bg-warning-subtle border-warning' : 'bg-success-subtle border-success-subtle' }}">
+                <div>
+                    <div class="fw-bold small text-dark">
+                        {{ $isEphemeralContainerDb ? 'Temporary Container SQLite Active' : 'Persistent Database Active (' . strtoupper($activeDriver) . ')' }}
+                    </div>
+                    <small class="text-muted fs-8 d-block">
+                        @if ($isEphemeralContainerDb)
+                            Render Free containers reset SQLite on deploy. Set <code>DATABASE_URL</code> (PostgreSQL/MySQL) in Render Environment to keep all QRs &amp; counts permanently.
+                        @else
+                            Your QR codes, designs, and scan counts persist safely across every deploy.
+                        @endif
+                    </small>
+                </div>
+                <span class="badge {{ $isEphemeralContainerDb ? 'bg-warning text-dark' : 'bg-success text-white' }}">
+                    {{ $isEphemeralContainerDb ? 'Action Needed' : 'Safe' }}
+                </span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <a href="{{ route('qr.backup.json') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-filetype-json"></i>
+                    <span>Download Backup JSON</span>
+                </a>
+                <a href="{{ route('qr.backup.download') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-file-earmark-zip"></i>
+                    <span>Download Full ZIP</span>
+                </a>
+            </div>
+
+            <form method="POST" action="{{ route('qr.backup.restore') }}" enctype="multipart/form-data" class="p-3 bg-light border rounded-3">
+                @csrf
+                <label for="settings_backup_file" class="form-label small fw-semibold text-dark mb-1">Restore QRs &amp; Scan Counts from JSON Backup</label>
+                <div class="input-group input-group-sm">
+                    <input type="file" name="backup_file" id="settings_backup_file" accept=".json,application/json" class="form-control" required>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload me-1"></i>Restore Now
+                    </button>
+                </div>
+                <div class="form-text fs-8">Preserves exact <code>/r/{code}</code> URLs, designs, and historical scan counts.</div>
+            </form>
+        </x-card>
     </div>
 
     <!-- Right Column: Privacy Architecture & Operational Defaults -->

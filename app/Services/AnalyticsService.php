@@ -206,16 +206,21 @@ class AnalyticsService
         $start = $range['start'] ?? Carbon::now()->subDays(6)->startOfDay();
         $end = $range['end'];
 
+        $driver = DB::connection()->getDriverName();
+        $dateExpr = $driver === 'sqlite' ? "strftime('%Y-%m-%d', clicked_at)" : ($driver === 'pgsql' ? "TO_CHAR(clicked_at, 'YYYY-MM-DD')" : 'DATE(clicked_at)');
+        $boolFalse = $driver === 'pgsql' ? 'FALSE' : '0';
+        $boolTrue = $driver === 'pgsql' ? 'TRUE' : '1';
+
         // 1. Fetch grouped click counts from DB
         $query = $this->buildQuery(array_merge($filters, ['include_bots' => true]));
         $rawRecords = $query
             ->select(
-                DB::raw('DATE(clicked_at) as click_date'),
-                DB::raw('SUM(CASE WHEN is_bot = 0 THEN 1 ELSE 0 END) as human_count'),
-                DB::raw('SUM(CASE WHEN is_bot = 1 THEN 1 ELSE 0 END) as bot_count'),
+                DB::raw("{$dateExpr} as click_date"),
+                DB::raw("SUM(CASE WHEN is_bot = {$boolFalse} THEN 1 ELSE 0 END) as human_count"),
+                DB::raw("SUM(CASE WHEN is_bot = {$boolTrue} THEN 1 ELSE 0 END) as bot_count"),
                 DB::raw('COUNT(*) as total_count')
             )
-            ->groupBy(DB::raw('DATE(clicked_at)'))
+            ->groupBy(DB::raw($dateExpr))
             ->get()
             ->keyBy('click_date');
 

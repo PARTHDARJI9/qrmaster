@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Services\QR\QRBackupService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class QRBackupController extends Controller
 {
@@ -35,5 +38,28 @@ class QRBackupController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
+    }
+
+    /**
+     * Restore QR codes, designs, folders, and scan logs from an exported JSON backup file.
+     */
+    public function restoreJson(Request $request, QRBackupService $backupService): RedirectResponse
+    {
+        $request->validate([
+            'backup_file' => ['required', 'file', 'max:20480'],
+        ]);
+
+        try {
+            $contents = file_get_contents($request->file('backup_file')->getRealPath());
+            $stats = $backupService->restoreFromJson((string) $contents);
+
+            return back()->with('success', sprintf(
+                'Restored %d QR codes and %d scan records cleanly (all /r/{code} URLs & counts preserved).',
+                $stats['qr_codes'],
+                $stats['scans']
+            ));
+        } catch (Throwable $e) {
+            return back()->with('error', 'Backup restore failed: ' . $e->getMessage());
+        }
     }
 }

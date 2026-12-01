@@ -189,6 +189,43 @@
         </x-card>
     </div>
 </div>
+
+<!-- QR Studio Complete Backup & Restore -->
+<div class="card border shadow-xs bg-white rounded-4 p-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-lg-6">
+            <h6 class="fw-bold text-dark mb-1">
+                <i class="bi bi-shield-check text-primary me-1.5"></i>
+                QR Code Studio Backup &amp; Instant Restore
+            </h6>
+            <p class="text-muted small mb-3">
+                Save or migrate every QR Code (preserving exact <code>/r/{code}</code> URLs, visual styles, and scan counts) between local &amp; live deployments.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('qr.backup.json') }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-filetype-json"></i>
+                    <span>Export QR Backup (JSON)</span>
+                </a>
+                <a href="{{ route('qr.backup.download') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-file-earmark-zip"></i>
+                    <span>Export Full Archive (ZIP)</span>
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <form method="POST" action="{{ route('qr.backup.restore') }}" enctype="multipart/form-data" class="p-3 bg-light border rounded-3">
+                @csrf
+                <label for="reports_backup_file" class="form-label small fw-semibold text-dark mb-1">Restore / Sync QR Backup JSON</label>
+                <div class="input-group input-group-sm">
+                    <input type="file" name="backup_file" id="reports_backup_file" accept=".json,application/json" class="form-control" required>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-arrow-repeat me-1"></i>Restore QRs
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 </div>
 @endsection
 

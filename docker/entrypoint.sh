@@ -14,12 +14,35 @@ export SESSION_DRIVER=${SESSION_DRIVER:-file}
 export CACHE_STORE=${CACHE_STORE:-file}
 
 # Intelligent Database Connection Selection:
-# If DB_CONNECTION is unset, sqlite, or if mysql is specified with 127.0.0.1/localhost (no local daemon in container),
-# auto-switch to embedded SQLite so the web app boots smoothly without connection errors.
-if [ -z "${DB_CONNECTION}" ] || [ "${DB_CONNECTION}" = "sqlite" ] || { [ "${DB_CONNECTION}" = "mysql" ] && { [ -z "${DB_HOST}" ] || [ "${DB_HOST}" = "127.0.0.1" ] || [ "${DB_HOST}" = "localhost" ]; }; }; then
-    echo "ℹ️ [QRMASTER] Using SQLite database (/var/www/database/database.sqlite)..."
+# 1. If Render/Neon/Supabase/Cloud DATABASE_URL or DB_URL is set, use it (overrides default sqlite so deploys keep all data!).
+if [ -z "${DB_URL}" ] && [ -n "${DATABASE_URL}" ]; then
+    export DB_URL="${DATABASE_URL}"
+fi
+
+if [ -n "${DB_URL}" ]; then
+    case "${DB_URL}" in
+        postgres://*|postgresql://*)
+            echo "✅ [QRMASTER] Persistent PostgreSQL database detected via DB_URL/DATABASE_URL."
+            export DB_CONNECTION=pgsql
+            export DB_SSLMODE=${DB_SSLMODE:-require}
+            ;;
+        mysql://*|mariadb://*)
+            echo "✅ [QRMASTER] Persistent MySQL database detected via DB_URL/DATABASE_URL."
+            export DB_CONNECTION=mysql
+            ;;
+    esac
+elif [ -n "${DB_HOST}" ] && [ "${DB_HOST}" != "127.0.0.1" ] && [ "${DB_HOST}" != "localhost" ]; then
+    echo "✅ [QRMASTER] Persistent external database host detected (${DB_CONNECTION:-mysql} @ ${DB_HOST})."
+else
+    # Fallback to SQLite (honors persistent disk path if DB_DATABASE is explicitly configured, e.g., /var/data/database.sqlite)
     export DB_CONNECTION=sqlite
-    export DB_DATABASE=/var/www/database/database.sqlite
+    export DB_DATABASE=${DB_DATABASE:-/var/www/database/database.sqlite}
+    echo "ℹ️ [QRMASTER] Using SQLite database (${DB_DATABASE})..."
+    mkdir -p "$(dirname "${DB_DATABASE}")"
+    if [ ! -f "${DB_DATABASE}" ]; then
+        touch "${DB_DATABASE}"
+    fi
+    chmod 666 "${DB_DATABASE}" || true
 fi
 
 # Ensure storage, logs, and database directories exist and have full write permissions

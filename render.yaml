@@ -26,8 +26,10 @@ services:
         value: file
       - key: CACHE_STORE
         value: file
-      - key: DB_CONNECTION
-        value: sqlite
+      # Set DATABASE_URL (PostgreSQL/MySQL) in Render Environment so QR codes & scan counts never reset on deploy!
+      # If DATABASE_URL is omitted, entrypoint.sh automatically falls back to SQLite.
+      - key: DB_SSLMODE
+        value: prefer
       - key: FILESYSTEM_DISK
         value: public
       - key: LINKSCOPE_HMAC_SECRET

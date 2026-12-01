@@ -35,7 +35,7 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => (env('DB_CONNECTION') === 'sqlite' && env('DB_DATABASE') && (Str::endsWith(env('DB_DATABASE'), '.sqlite') || file_exists(env('DB_DATABASE'))))
+            'database' => (env('DB_CONNECTION') === 'sqlite' && env('DB_DATABASE') && (env('DB_DATABASE') === ':memory:' || Str::endsWith(env('DB_DATABASE'), '.sqlite') || file_exists(env('DB_DATABASE'))))
                 ? env('DB_DATABASE')
                 : database_path('database.sqlite'),
             'prefix' => '',

@@ -110,11 +110,11 @@
                                     class="form-control qrm-input-pill @error('email') is-invalid @enderror"
                                     id="email"
                                     name="email"
-                                    value="{{ old('email', 'admin@qrmaster.local') }}"
+                                    value="{{ old('email', 'parmarparth1718@gmail.com') }}"
                                     required
                                     autofocus
                                     autocomplete="email"
-                                    placeholder="admin@qrmaster.local"
+                                    placeholder="parmarparth1718@gmail.com"
                                 >
                             </div>
                         </div>

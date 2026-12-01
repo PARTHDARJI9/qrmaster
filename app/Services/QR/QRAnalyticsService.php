@@ -87,6 +87,10 @@ class QRAnalyticsService
             $query->where('qr_code_id', (int) $filters['qr_code_id']);
         }
 
+        if (! empty($filters['state'])) {
+            $query->where('region', (string) $filters['state']);
+        }
+
         $range = $this->resolveDateRange($filters);
         if ($range['start'] !== null) {
             $query->whereBetween('scanned_at', [$range['start'], $range['end']]);
@@ -392,6 +396,107 @@ class QRAnalyticsService
                 'percentage' => $total > 0 ? round(($count / $total) * 100, 1) : 0.0,
             ];
         })->values()->toArray();
+    }
+
+    /**
+     * Get state / region breakdown (for India Map & State Analytics).
+     *
+     * @return list<array{state: string, scans: int, unique: int, percentage: float}>
+     */
+    public function getStateBreakdown(array $filters = [], int $limit = 36): array
+    {
+        $query = $this->buildQuery($filters);
+        $records = $query
+            ->select(
+                'region',
+                DB::raw('COUNT(*) as scans'),
+                DB::raw('SUM(CASE WHEN is_unique = 1 THEN 1 ELSE 0 END) as unique_scans')
+            )
+            ->whereNotNull('region')
+            ->where('region', '!=', '')
+            ->groupBy('region')
+            ->orderByDesc('scans')
+            ->limit($limit)
+            ->get();
+
+        $total = $this->buildQuery($filters)
+            ->whereNotNull('region')
+            ->where('region', '!=', '')
+            ->count();
+
+        return $records->map(function ($row) use ($total) {
+            $scans = (int) $row->scans;
+
+            return [
+                'state' => (string) $row->region,
+                'scans' => $scans,
+                'unique' => (int) ($row->unique_scans ?? 0),
+                'percentage' => $total > 0 ? round(($scans / $total) * 100, 1) : 0.0,
+            ];
+        })->values()->toArray();
+    }
+
+    /**
+     * Get city breakdown (for City Analytics).
+     *
+     * @return list<array{city: string, state: string, scans: int, unique: int, percentage: float}>
+     */
+    public function getCityBreakdown(array $filters = [], int $limit = 15): array
+    {
+        $query = $this->buildQuery($filters);
+        $records = $query
+            ->select(
+                'city',
+                'region',
+                DB::raw('COUNT(*) as scans'),
+                DB::raw('SUM(CASE WHEN is_unique = 1 THEN 1 ELSE 0 END) as unique_scans')
+            )
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
+            ->groupBy('city', 'region')
+            ->orderByDesc('scans')
+            ->limit($limit)
+            ->get();
+
+        $total = $this->buildQuery($filters)
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
+            ->count();
+
+        return $records->map(function ($row) use ($total) {
+            $scans = (int) $row->scans;
+
+            return [
+                'city' => (string) $row->city,
+                'state' => (string) ($row->region ?? ''),
+                'scans' => $scans,
+                'unique' => (int) ($row->unique_scans ?? 0),
+                'percentage' => $total > 0 ? round(($scans / $total) * 100, 1) : 0.0,
+            ];
+        })->values()->toArray();
+    }
+
+    /**
+     * Get India state map data keyed by canonical state name (ignoring active single-state filter so full map stays shaded).
+     *
+     * @return array<string, array{scans: int, unique: int, percentage: float}>
+     */
+    public function getIndiaMapData(array $filters = []): array
+    {
+        $mapFilters = $filters;
+        unset($mapFilters['state']);
+
+        $breakdown = $this->getStateBreakdown($mapFilters, 50);
+        $map = [];
+        foreach ($breakdown as $row) {
+            $map[$row['state']] = [
+                'scans' => $row['scans'],
+                'unique' => $row['unique'],
+                'percentage' => $row['percentage'],
+            ];
+        }
+
+        return $map;
     }
 
     /**

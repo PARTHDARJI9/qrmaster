@@ -117,6 +117,57 @@ class QRAnalyticsController extends Controller
     }
 
     /**
+     * Display the India Geographic Analytics & Live Scan Map dashboard.
+     */
+    public function geo(Request $request): View
+    {
+        $period = (string) $request->query('period', '30d');
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $qrCodeId = $request->query('qr_code_id') ? (int) $request->query('qr_code_id') : null;
+        $state = $request->query('state') ? trim((string) $request->query('state')) : null;
+
+        $filters = array_filter([
+            'period' => $period,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'qr_code_id' => $qrCodeId,
+            'state' => $state,
+        ]);
+
+        $qrCodes = QRCode::orderByDesc('scan_count')->get(['id', 'name', 'public_id', 'type', 'scan_count']);
+        $resolvedRange = $this->analyticsService->resolveDateRange($filters);
+        $summary = $this->analyticsService->getSummary($filters);
+        $indiaMapData = $this->analyticsService->getIndiaMapData($filters);
+        $stateBreakdown = $this->analyticsService->getStateBreakdown($filters, 36);
+        $cityBreakdown = $this->analyticsService->getCityBreakdown($filters, 15);
+        $deviceBreakdown = $this->analyticsService->getDeviceBreakdown($filters);
+        $osBreakdown = $this->analyticsService->getOsBreakdown($filters, 8);
+        $browserBreakdown = $this->analyticsService->getBrowserBreakdown($filters, 6);
+        $topQRCodes = $this->analyticsService->getTopQRCodes($filters, 10);
+        $recentScans = $this->analyticsService->getRecentScans($filters, 15);
+
+        return view('qr.analytics.geo', compact(
+            'period',
+            'startDate',
+            'endDate',
+            'qrCodeId',
+            'state',
+            'qrCodes',
+            'resolvedRange',
+            'summary',
+            'indiaMapData',
+            'stateBreakdown',
+            'cityBreakdown',
+            'deviceBreakdown',
+            'osBreakdown',
+            'browserBreakdown',
+            'topQRCodes',
+            'recentScans'
+        ));
+    }
+
+    /**
      * Real-time JSON endpoint for zero-refresh live scan counters, tables, and charts.
      */
     public function liveStats(Request $request): JsonResponse
@@ -125,7 +176,9 @@ class QRAnalyticsController extends Controller
         $period = (string) $request->query('period', '7d');
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $state = $request->query('state') ? trim((string) $request->query('state')) : null;
         $includeCharts = $request->boolean('charts', false);
+        $includeGeo = $request->boolean('geo', false);
 
         $scansToday = QRScan::whereDate('scanned_at', today())->count();
         $totalScans = (int) QRCode::sum('scan_count');
@@ -137,11 +190,19 @@ class QRAnalyticsController extends Controller
             'period' => $period,
             'start_date' => $startDate,
             'end_date' => $endDate,
+            'state' => $state,
         ]);
 
-        $recentScansQuery = QRScan::with('qrCode')->orderByDesc('scanned_at');
-        if ($qrCodeId) {
-            $recentScansQuery->where('qr_code_id', $qrCodeId);
+        if ($includeGeo) {
+            $recentScansQuery = $this->analyticsService->buildQuery($filters)->with('qrCode')->orderByDesc('scanned_at');
+        } else {
+            $recentScansQuery = QRScan::with('qrCode')->orderByDesc('scanned_at');
+            if ($qrCodeId) {
+                $recentScansQuery->where('qr_code_id', $qrCodeId);
+            }
+            if ($state) {
+                $recentScansQuery->where('region', $state);
+            }
         }
 
         $recentScans = $recentScansQuery->take(15)->get()->map(function (QRScan $scan) {
@@ -154,6 +215,8 @@ class QRAnalyticsController extends Controller
                 'os' => $scan->os ?? 'Unknown',
                 'browser' => $scan->browser ?? 'Unknown',
                 'country_code' => $scan->country_code ? strtoupper($scan->country_code) : null,
+                'state' => $scan->region ?: null,
+                'city' => $scan->city ?: null,
                 'visitor_token' => substr((string) $scan->visitor_hash, 0, 10) . '...',
                 'is_unique' => (bool) $scan->is_unique,
                 'referrer' => $scan->referrer_domain ?: 'Camera Scan',
@@ -235,6 +298,43 @@ class QRAnalyticsController extends Controller
                     ];
                 })->values();
             }
+        }
+
+        if ($includeGeo) {
+            $summary = $payload['summary'] ?? null;
+            if (! $summary) {
+                $s = $this->analyticsService->getSummary($filters);
+                $payload['summary'] = [
+                    'total_scans' => $s['total_scans'],
+                    'unique_scans' => $s['unique_scans'],
+                    'repeat_scans' => $s['repeat_scans'],
+                    'mobile_scans' => $s['mobile_scans'],
+                    'mobile_percentage' => $s['mobile_percentage'],
+                    'top_qr_name' => $s['top_qr']?->name ?? 'No scans yet',
+                    'top_qr_url' => $s['top_qr'] ? route('qr.analytics.show', $s['top_qr']) : null,
+                ];
+            }
+            $payload['india_map'] = $this->analyticsService->getIndiaMapData($filters);
+            $payload['state_breakdown'] = $this->analyticsService->getStateBreakdown($filters, 36);
+            $payload['city_breakdown'] = $this->analyticsService->getCityBreakdown($filters, 15);
+            $payload['device_breakdown'] = $payload['device_breakdown'] ?? $this->analyticsService->getDeviceBreakdown($filters);
+            $payload['os_breakdown'] = $payload['os_breakdown'] ?? $this->analyticsService->getOsBreakdown($filters, 8);
+            $payload['browser_breakdown'] = $payload['browser_breakdown'] ?? $this->analyticsService->getBrowserBreakdown($filters, 6);
+            $payload['top_qrs'] = $this->analyticsService->getTopQRCodes($filters, 10)->map(function ($item) {
+                $q = $item['qr_code'];
+                return [
+                    'id' => $q->id,
+                    'name' => $q->name,
+                    'public_id' => $q->public_id,
+                    'type' => strtoupper($q->type),
+                    'mode' => ucfirst($q->mode),
+                    'scans' => $item['scans'],
+                    'unique_scans' => $item['unique_scans'],
+                    'last_scanned' => $item['last_scanned_at']?->diffForHumans() ?? 'Never',
+                    'url' => route('qr.analytics.show', $q),
+                    'edit_url' => route('qr.edit', $q),
+                ];
+            })->values();
         }
 
         return response()->json($payload, 200, [

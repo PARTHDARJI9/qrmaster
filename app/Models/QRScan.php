@@ -22,6 +22,7 @@ class QRScan extends Model
         'browser',
         'os',
         'country_code',
+        'region',
         'city',
         'referrer_domain',
         'is_unique',

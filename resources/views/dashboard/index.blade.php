@@ -32,6 +32,10 @@
                     <i class="bi bi-collection me-1"></i>
                     <span>Browse Library</span>
                 </a>
+                <a href="{{ route('qr.analytics.geo') }}" class="btn btn-light bg-white border border-primary border-opacity-25 rounded-pill px-3.5 py-2 fs-8 fw-bold text-primary shadow-xs hover-lift">
+                    <i class="bi bi-geo-alt-fill me-1"></i>
+                    <span>India Geo Map</span>
+                </a>
             </div>
 
             <!-- Cute Mascot Illustration (Waving Bird with Aviator Goggles) -->

@@ -39,6 +39,11 @@
                 <i class="bi bi-calendar3 me-1"></i> Custom Range
             </button>
 
+            <a href="{{ route('qr.analytics.geo', ['period' => $period]) }}" class="btn btn-primary btn-sm shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="bi bi-geo-alt-fill"></i>
+                <span>India Geo Map</span>
+            </a>
+
             <button type="button" onclick="window.location.reload()" class="btn btn-light border btn-sm shadow-sm d-inline-flex align-items-center gap-1">
                 <i class="bi bi-arrow-clockwise text-primary"></i>
                 <span>Refresh</span>

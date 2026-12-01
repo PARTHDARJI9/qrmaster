@@ -58,9 +58,13 @@
                     <span>QR Library</span>
                 </a>
 
-                <a href="{{ route('qr.analytics.index') }}" class="qrm-nav-link {{ request()->routeIs('qr.analytics.*') ? 'active' : '' }}">
+                <a href="{{ route('qr.analytics.index') }}" class="qrm-nav-link {{ request()->routeIs('qr.analytics.index') || request()->routeIs('qr.analytics.show') ? 'active' : '' }}">
                     <i class="bi bi-bar-chart-fill"></i>
                     <span>Analytics</span>
+                </a>
+                <a href="{{ route('qr.analytics.geo') }}" class="qrm-nav-link {{ request()->routeIs('qr.analytics.geo') ? 'active' : '' }}">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span>Geo Map</span>
                 </a>
 
                 <a href="{{ route('qr.bulk.index') }}" class="qrm-nav-link {{ request()->routeIs('qr.bulk.*') ? 'active' : '' }}">
@@ -306,8 +310,11 @@
                 title.textContent = latestScan
                     ? `New Scan: ${latestScan.qr_name}`
                     : `New QR Scan! Total: ${totalScans}`;
+                const geoStr = latestScan?.city
+                    ? ` · ${latestScan.city}${latestScan.state ? ', ' + latestScan.state : ''}`
+                    : (latestScan?.state ? ` · ${latestScan.state}` : (latestScan?.country_code ? ` · ${latestScan.country_code}` : ''));
                 sub.textContent = latestScan
-                    ? `${latestScan.device_category} · ${latestScan.os} · ${latestScan.browser}${latestScan.country_code ? ' · ' + latestScan.country_code : ''}`
+                    ? `${latestScan.device_category} · ${latestScan.os} · ${latestScan.browser}${geoStr}`
                     : 'Dashboard & analytics updated live';
 
                 toast.classList.remove('d-none');

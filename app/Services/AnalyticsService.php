@@ -132,15 +132,19 @@ class AnalyticsService
     public function getSummary(array $filters = []): array
     {
         // 1. Total and bot counts
+        $driver = DB::connection()->getDriverName();
+        $boolFalse = $driver === 'pgsql' ? 'FALSE' : '0';
+        $boolTrue = $driver === 'pgsql' ? 'TRUE' : '1';
+
         $allClicksQuery = $this->buildQuery(array_merge($filters, ['include_bots' => true]));
         $totals = (clone $allClicksQuery)
-            ->selectRaw('
+            ->selectRaw("
                 COUNT(*) as total_clicks,
-                SUM(CASE WHEN is_bot = 0 THEN 1 ELSE 0 END) as human_clicks,
-                SUM(CASE WHEN is_bot = 1 THEN 1 ELSE 0 END) as bot_clicks,
-                COUNT(DISTINCT CASE WHEN is_bot = 0 THEN visitor_hash END) as unique_visitors,
-                COUNT(DISTINCT CASE WHEN is_bot = 0 THEN ip_hash END) as unique_ips
-            ')
+                SUM(CASE WHEN is_bot = {$boolFalse} THEN 1 ELSE 0 END) as human_clicks,
+                SUM(CASE WHEN is_bot = {$boolTrue} THEN 1 ELSE 0 END) as bot_clicks,
+                COUNT(DISTINCT CASE WHEN is_bot = {$boolFalse} THEN visitor_hash END) as unique_visitors,
+                COUNT(DISTINCT CASE WHEN is_bot = {$boolFalse} THEN ip_hash END) as unique_ips
+            ")
             ->first();
 
         $totalClicks = (int) ($totals->total_clicks ?? 0);

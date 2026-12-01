@@ -38,6 +38,11 @@
             <button type="button" class="btn btn-outline-secondary btn-sm shadow-sm" data-bs-toggle="collapse" data-bs-target="#customDateFilter">
                 <i class="bi bi-calendar3 me-1"></i> Custom Range
             </button>
+
+            <button type="button" onclick="window.location.reload()" class="btn btn-light border btn-sm shadow-sm d-inline-flex align-items-center gap-1">
+                <i class="bi bi-arrow-clockwise text-primary"></i>
+                <span>Refresh</span>
+            </button>
         </div>
     </div>
 
@@ -336,6 +341,7 @@
                         <th>QR Code</th>
                         <th>Device &amp; OS</th>
                         <th>Browser</th>
+                        <th>Country</th>
                         <th>Visitor Token</th>
                         <th class="text-center">Unique?</th>
                         <th class="text-end pe-4">Referrer</th>
@@ -358,6 +364,13 @@
                             </td>
                             <td>{{ $scan->browser ?? 'Unknown' }}</td>
                             <td>
+                                @if ($scan->country_code)
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ strtoupper($scan->country_code) }}</span>
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td>
                                 <span class="font-monospace text-muted fs-9" title="{{ $scan->visitor_hash }}">
                                     {{ substr($scan->visitor_hash, 0, 10) }}...
                                 </span>
@@ -375,7 +388,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No recent scans logged yet.</td>
+                            <td colspan="8" class="text-center text-muted py-4">No recent scans logged yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

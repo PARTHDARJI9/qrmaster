@@ -46,8 +46,15 @@ class QRScanTrackingService
             $referrerDomain = parse_url($rawReferer, PHP_URL_HOST);
         }
 
-        // 4. Geo-location lookup
+        // 4. Geo-location lookup (with Cloudflare / Render proxy header fallback)
         $geoData = $this->geoIpService->lookup($request->ip());
+        $countryCode = $geoData['country_code'] ?? null;
+        if (empty($countryCode)) {
+            $cfCountry = strtoupper(trim((string) ($request->header('CF-IPCountry') ?: $request->header('X-Country-Code', ''))));
+            if ($cfCountry !== '' && strlen($cfCountry) === 2 && ! in_array($cfCountry, ['XX', 'T1'], true)) {
+                $countryCode = $cfCountry;
+            }
+        }
 
         // 5. Check if visitor is unique for this QR code
         $isUnique = ! QRScan::where('qr_code_id', $qrCode->id)
@@ -62,6 +69,7 @@ class QRScanTrackingService
             $deviceInfo,
             $referrerDomain,
             $geoData,
+            $countryCode,
             $isUnique
         ) {
             $scan = QRScan::create([
@@ -73,9 +81,9 @@ class QRScanTrackingService
                 'device_family' => $deviceInfo['device_type'] ?? 'other',
                 'browser' => $deviceInfo['browser'] ?? 'Unknown',
                 'os' => $deviceInfo['operating_system'] ?? 'Unknown',
-                'country_code' => $geoData['country_code'] ?? null,
+                'country_code' => $countryCode,
                 'city' => $geoData['city'] ?? null,
-                'referrer_domain' => $referrerDomain,
+                'referrer_domain' => $referrerDomain ? substr($referrerDomain, 0, 255) : null,
                 'is_unique' => $isUnique,
             ]);
 

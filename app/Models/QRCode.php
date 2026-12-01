@@ -333,7 +333,29 @@ class QRCode extends Model
     public function getRedirectUrlAttribute(): string
     {
         $prefix = config('qrmaster.qr.redirect_prefix', 'r');
+
+        // When handling a real web request, match the active host (supports both local 127.0.0.1 and live Render domain)
+        if (! app()->runningInConsole() && request()->header('Host')) {
+            $scheme = (request()->isSecure() || request()->header('X-Forwarded-Proto') === 'https') ? 'https' : request()->getScheme();
+            return "{$scheme}://" . request()->getHttpHost() . "/{$prefix}/{$this->public_id}";
+        }
+
         return url("/{$prefix}/{$this->public_id}");
+    }
+
+    public function getIsDynamicAttribute(): bool
+    {
+        return $this->isDynamic();
+    }
+
+    public function getShortUrlAttribute(): string
+    {
+        return $this->redirect_url;
+    }
+
+    public function getStaticPayloadAttribute(): string
+    {
+        return (string) ($this->content_payload ?? $this->destination_url ?? '');
     }
 
     /**

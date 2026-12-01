@@ -117,11 +117,11 @@ class QRAnalyticsService
         $query = $this->buildQuery($filters);
 
         $totals = (clone $query)
-            ->selectRaw('
+            ->selectRaw("
                 COUNT(*) as total_scans,
                 COUNT(DISTINCT visitor_hash) as unique_scans,
-                SUM(CASE WHEN device_category = "mobile" THEN 1 ELSE 0 END) as mobile_scans
-            ')
+                SUM(CASE WHEN device_category = 'mobile' THEN 1 ELSE 0 END) as mobile_scans
+            ")
             ->first();
 
         $totalScans = (int) ($totals->total_scans ?? 0);

@@ -43,6 +43,9 @@ class QrLibrary extends Component
 
     public ?int $editingDestinationId = null;
     public string $newDestinationUrl = '';
+    public string $editName = '';
+    public string $editMode = 'dynamic';
+    public string $editStatus = 'active';
 
     public ?int $movingId = null;
     public ?int $targetFolderId = null;
@@ -169,29 +172,75 @@ class QrLibrary extends Component
     {
         $qr = QRCode::findOrFail($id);
         $this->editingDestinationId = $id;
-        $this->newDestinationUrl = $qr->destination_url ?? '';
+        $this->editName = $qr->name;
+        $this->editMode = $qr->mode ?: 'dynamic';
+        $this->editStatus = $qr->status ?: 'active';
+        $this->newDestinationUrl = $qr->destination_url ?: ($qr->content_payload ?: '');
     }
 
     public function saveDestination(QRDestinationManager $destinationManager): void
     {
-        $this->validate([
-            'newDestinationUrl' => 'required|url|max:2048',
-        ]);
-
         if ($this->editingDestinationId) {
             $qr = QRCode::findOrFail($this->editingDestinationId);
-            $destinationManager->updateDestination($qr, $this->newDestinationUrl);
-            session()->flash('success', 'Destination URL updated successfully.');
+            $targetMode = in_array($this->editMode, ['dynamic', 'static'], true) ? $this->editMode : $qr->mode;
+
+            $rules = [
+                'newDestinationUrl' => ($targetMode === 'dynamic' && in_array($qr->type, ['url', 'whatsapp', 'social', 'maps', 'location', 'file'], true))
+                    ? 'required|url|max:2048'
+                    : 'required|string|max:2048',
+                'editName' => 'nullable|string|min:1|max:150',
+                'editStatus' => 'nullable|in:active,paused,archived',
+            ];
+            $this->validate($rules);
+
+            $updates = [];
+            if (trim($this->editName) !== '') {
+                $updates['name'] = trim($this->editName);
+            }
+            if (in_array($this->editStatus, ['active', 'paused', 'archived'], true)) {
+                $updates['status'] = $this->editStatus;
+            }
+            $modeChanged = ($targetMode !== $qr->mode);
+            $updates['mode'] = $targetMode;
+
+            if ($targetMode === 'dynamic') {
+                if (preg_match('/^https?:\/\//i', $this->newDestinationUrl)) {
+                    $destinationManager->updateDestination($qr, $this->newDestinationUrl);
+                } else {
+                    $updates['destination_url'] = $this->newDestinationUrl;
+                }
+                $updates['content_payload'] = null;
+            } else {
+                $updates['content_payload'] = $this->newDestinationUrl;
+            }
+
+            $qr->update($updates);
+
+            // Re-render master SVG if static payload changed or mode switched (static <-> dynamic)
+            if ($targetMode === 'static' || $modeChanged) {
+                try {
+                    $generator = app(\App\Services\QR\QRGeneratorService::class);
+                    $svgContent = $generator->generateForModel($qr->fresh());
+                    $storagePath = "qrmaster/qrcodes/{$qr->public_id}.svg";
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($storagePath, $svgContent);
+                } catch (\Throwable) {
+                    // Ignore non-critical preview file cache failure
+                }
+            }
+
+            session()->flash('success', 'QR code updated successfully.');
         }
 
         $this->editingDestinationId = null;
         $this->newDestinationUrl = '';
+        $this->editName = '';
     }
 
     public function cancelEditDestination(): void
     {
         $this->editingDestinationId = null;
         $this->newDestinationUrl = '';
+        $this->editName = '';
     }
 
     public function changeStatus(int $id, string $newStatus): void

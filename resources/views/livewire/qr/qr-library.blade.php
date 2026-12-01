@@ -1,4 +1,4 @@
-<div class="container-fluid px-3 px-lg-4 py-4">
+<div class="container-fluid px-3 px-lg-4 py-4" wire:poll.10s>
     {{-- Flash Notifications --}}
     @if (session()->has('success'))
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm rounded-3 mb-4" role="alert">
@@ -18,10 +18,14 @@
     {{-- Top Header --}}
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
                 <h1 class="h3 fw-bold text-dark mb-0">QR Code Library</h1>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill">
                     {{ $stats['total'] }} QR Codes
+                </span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fs-9 d-inline-flex align-items-center gap-1" title="Auto-updates scan counts every 10 seconds">
+                    <span class="rounded-circle bg-success d-inline-block" style="width: 6px; height: 6px;"></span>
+                    Live Sync
                 </span>
             </div>
             <p class="text-muted small mb-0 mt-1">
@@ -321,10 +325,9 @@
                                                 <li><button class="dropdown-item text-danger" wire:click="forceDelete({{ $qr->id }})" onclick="return confirm('Permanently delete this QR code?')"><i class="bi bi-trash3 me-2"></i> Permanent Delete</button></li>
                                             @else
                                                 <li><a class="dropdown-item" href="{{ route('qr.analytics.show', $qr->id) }}"><i class="bi bi-graph-up me-2 text-primary"></i> View Analytics</a></li>
+                                                <li><a class="dropdown-item" href="{{ route('qr.edit', $qr->id) }}"><i class="bi bi-sliders me-2 text-indigo"></i> Edit Design &amp; Content</a></li>
+                                                <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Quick Edit QR</button></li>
                                                 <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
-                                                @if ($qr->isDynamic())
-                                                    <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Edit Destination</button></li>
-                                                @endif
                                                 <li><button class="dropdown-item" wire:click="duplicate({{ $qr->id }})"><i class="bi bi-copy me-2"></i> Duplicate</button></li>
                                                 <li><button class="dropdown-item" wire:click="openMoveModal({{ $qr->id }})"><i class="bi bi-folder me-2"></i> Move to Folder</button></li>
                                                 <li><hr class="dropdown-divider my-1"></li>
@@ -411,13 +414,20 @@
                                         <span class="fw-semibold text-dark">{{ number_format($qr->scan_count) }}</span> scans
                                     </div>
                                     <div class="d-flex align-items-center gap-1">
+                                        <button type="button"
+                                                wire:click="startEditDestination({{ $qr->id }})"
+                                                class="btn btn-outline-secondary btn-xs rounded-pill shadow-xs d-inline-flex align-items-center gap-1 px-2"
+                                                title="Edit QR Destination URL">
+                                            <i class="bi bi-pencil text-primary"></i>
+                                            <span>Edit</span>
+                                        </button>
                                         <a href="{{ route('qr.export.show', $qr) }}"
-                                           class="btn btn-outline-primary btn-xs rounded shadow-xs"
+                                           class="btn btn-outline-primary btn-xs rounded-pill shadow-xs px-2"
                                            title="Export Center (PNG, SVG, JPG, Print Sheet)">
                                             <i class="bi bi-printer me-0.5"></i> Export
                                         </a>
                                         <a href="{{ route('qr.download.file', [$qr, 'svg']) }}"
-                                           class="btn btn-light border btn-xs rounded shadow-xs"
+                                           class="btn btn-light border btn-xs rounded-pill shadow-xs"
                                            title="Download Vector SVG">
                                             <i class="bi bi-download"></i>
                                         </a>
@@ -513,6 +523,9 @@
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="btn-group btn-group-sm">
+                                            <button type="button" wire:click="startEditDestination({{ $qr->id }})" class="btn btn-light border btn-sm shadow-xs" title="Edit Destination URL">
+                                                <i class="bi bi-pencil text-primary"></i>
+                                            </button>
                                             <a href="{{ route('qr.download.file', [$qr, 'svg']) }}" class="btn btn-light border btn-sm shadow-xs" title="Download SVG">
                                                 <i class="bi bi-download"></i>
                                             </a>
@@ -526,10 +539,9 @@
                                                 @else
                                                     <li><a class="dropdown-item" href="{{ route('qr.export.show', $qr->id) }}"><i class="bi bi-printer me-2 text-indigo"></i> Export & Print Center</a></li>
                                                     <li><a class="dropdown-item" href="{{ route('qr.analytics.show', $qr->id) }}"><i class="bi bi-graph-up me-2 text-primary"></i> View Analytics</a></li>
-                                                <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
-                                                    @if ($qr->isDynamic())
-                                                        <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Edit Destination</button></li>
-                                                    @endif
+                                                    <li><a class="dropdown-item" href="{{ route('qr.edit', $qr->id) }}"><i class="bi bi-sliders me-2 text-indigo"></i> Edit Design &amp; Content</a></li>
+                                                    <li><button class="dropdown-item" wire:click="startEditDestination({{ $qr->id }})"><i class="bi bi-link-45deg me-2"></i> Quick Edit QR</button></li>
+                                                    <li><button class="dropdown-item" wire:click="startRename({{ $qr->id }})"><i class="bi bi-pencil me-2"></i> Rename</button></li>
                                                     <li><button class="dropdown-item" wire:click="duplicate({{ $qr->id }})"><i class="bi bi-copy me-2"></i> Duplicate</button></li>
                                                     <li><button class="dropdown-item" wire:click="openMoveModal({{ $qr->id }})"><i class="bi bi-folder me-2"></i> Move to Folder</button></li>
                                                     <li><hr class="dropdown-divider my-1"></li>
@@ -589,34 +601,73 @@
         </div>
     @endif
 
-    {{-- Edit Destination URL Modal (for Dynamic QRs) --}}
+    {{-- Quick Edit QR Modal --}}
     @if ($editingDestinationId)
-        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" role="dialog">
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15,23,42,0.55); backdrop-filter: blur(3px);" role="dialog">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow-lg rounded-4">
                     <div class="modal-header border-bottom px-4 py-3">
-                        <h5 class="modal-title fw-bold">Update Destination URL</h5>
+                        <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Edit QR Code</h5>
                         <button type="button" class="btn-close" wire:click="cancelEditDestination"></button>
                     </div>
                     <form wire:submit.prevent="saveDestination">
                         <div class="modal-body p-4">
-                            <p class="text-muted small mb-3">
-                                Changes take effect immediately for all existing printed and scanned QR codes without changing the QR image.
-                            </p>
-                            <label for="newDestInput" class="form-label small fw-semibold text-muted">Destination URL</label>
-                            <input type="url"
-                                   id="newDestInput"
-                                   wire:model="newDestinationUrl"
-                                   class="form-control @error('newDestinationUrl') is-invalid @enderror"
-                                   placeholder="https://example.com/target-page"
-                                   autofocus>
-                            @error('newDestinationUrl')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            <div class="mb-3">
+                                <label for="editNameInput" class="form-label small fw-semibold text-dark">QR Title / Name</label>
+                                <input type="text"
+                                       id="editNameInput"
+                                       wire:model="editName"
+                                       class="form-control @error('editName') is-invalid @enderror"
+                                       placeholder="My QR Code">
+                                @error('editName')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-6">
+                                    <label for="editModeSelect" class="form-label small fw-semibold text-dark">Tracking Mode</label>
+                                    <select id="editModeSelect" wire:model="editMode" class="form-select">
+                                        <option value="dynamic">Dynamic (Tracks Scans)</option>
+                                        <option value="static">Static (Direct Payload)</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="editStatusSelect" class="form-label small fw-semibold text-dark">Status</label>
+                                    <select id="editStatusSelect" wire:model="editStatus" class="form-select">
+                                        <option value="active">Active</option>
+                                        <option value="paused">Paused</option>
+                                        <option value="archived">Archived</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="newDestInput" class="form-label small fw-semibold text-dark">Destination URL / Content</label>
+                                <input type="text"
+                                       id="newDestInput"
+                                       wire:model="newDestinationUrl"
+                                       class="form-control @error('newDestinationUrl') is-invalid @enderror"
+                                       placeholder="https://example.com/target-page"
+                                       autofocus>
+                                @error('newDestinationUrl')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <small class="text-muted fs-9 d-block mt-1">
+                                    For Dynamic QRs, changes take effect immediately without changing the printed QR image.
+                                </small>
+                            </div>
+
+                            <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center justify-content-between">
+                                <small class="text-muted fs-8">Want to change colors, shapes, logo or frame?</small>
+                                <a href="{{ route('qr.edit', $editingDestinationId) }}" class="btn btn-xs btn-outline-primary">
+                                    <i class="bi bi-palette me-1"></i>Full Studio Editor
+                                </a>
+                            </div>
                         </div>
                         <div class="modal-footer border-top px-4 py-2.5 bg-light">
                             <button type="button" class="btn btn-light btn-sm" wire:click="cancelEditDestination">Cancel</button>
-                            <button type="submit" class="btn btn-primary btn-sm px-3 shadow-sm">Update Destination</button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3 shadow-sm">Save Changes</button>
                         </div>
                     </form>
                 </div>

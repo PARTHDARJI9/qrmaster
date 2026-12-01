@@ -271,7 +271,7 @@
                                 <label class="form-label fs-9 fw-semibold text-muted mb-1">Module Shape</label>
                                 <select wire:model="moduleShape" class="form-select form-select-sm fs-9">
                                     <option value="square">Square</option>
-                                    <option value="round">Rounded</option>
+                                    <option value="rounded">Rounded</option>
                                     <option value="dots">Dots</option>
                                 </select>
                             </div>
@@ -280,7 +280,7 @@
                                 <select wire:model="eyeShape" class="form-select form-select-sm fs-9">
                                     <option value="square">Square</option>
                                     <option value="circle">Circle</option>
-                                    <option value="pointy">Pointy</option>
+                                    <option value="rounded">Pointy</option>
                                 </select>
                             </div>
                         </div>

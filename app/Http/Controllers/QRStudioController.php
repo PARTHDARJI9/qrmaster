@@ -29,6 +29,14 @@ class QRStudioController extends Controller
     }
 
     /**
+     * Open an existing QR Code inside the Studio Wizard for full content & design editing.
+     */
+    public function edit(QRCodeModel $qrCode): View
+    {
+        return view('qr.create', ['editingQrCode' => $qrCode]);
+    }
+
+    /**
      * Show the complete QR Code Management Library.
      */
     public function library(): View

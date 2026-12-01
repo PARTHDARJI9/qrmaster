@@ -81,17 +81,26 @@
 
                 {{-- Quick Header Actions --}}
                 <div class="d-flex align-items-center gap-2 flex-wrap pt-2 border-top">
-                    <a href="{{ route('qr.download.file', [$qrCode, 'svg']) }}" class="btn btn-outline-primary btn-xs shadow-xs">
-                        <i class="bi bi-download me-1"></i> Download SVG
+                    <a href="{{ route('qr.edit', $qrCode) }}" class="btn btn-primary btn-xs shadow-xs">
+                        <i class="bi bi-sliders me-1"></i> Edit QR &amp; Design
                     </a>
-                    <a href="{{ route('qr.download.file', [$qrCode, 'eps']) }}" class="btn btn-outline-secondary btn-xs shadow-xs">
-                        <i class="bi bi-download me-1"></i> Download EPS
+                    <a href="{{ route('qr.export.show', $qrCode) }}" class="btn btn-outline-primary btn-xs shadow-xs">
+                        <i class="bi bi-printer me-1"></i> Export &amp; Print
+                    </a>
+                    <a href="{{ route('qr.download.file', [$qrCode, 'svg']) }}" class="btn btn-outline-secondary btn-xs shadow-xs">
+                        <i class="bi bi-download me-1"></i> SVG
+                    </a>
+                    <a href="{{ route('qr.download.file', [$qrCode, 'png']) }}" class="btn btn-outline-secondary btn-xs shadow-xs">
+                        <i class="bi bi-file-earmark-image me-1"></i> PNG
                     </a>
                     @if ($qrCode->isDynamic())
                         <button type="button" class="btn btn-light btn-xs border shadow-xs" data-bs-toggle="modal" data-bs-target="#editDestModal">
-                            <i class="bi bi-pencil me-1"></i> Edit Destination
+                            <i class="bi bi-link-45deg me-1"></i> Quick Update URL
                         </button>
                     @endif
+                    <button type="button" onclick="window.location.reload()" class="btn btn-light btn-xs border shadow-xs ms-auto">
+                        <i class="bi bi-arrow-clockwise text-primary me-1"></i> Refresh Counts
+                    </button>
                 </div>
             </div>
         </div>

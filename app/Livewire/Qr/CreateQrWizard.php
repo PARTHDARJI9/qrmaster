@@ -25,9 +25,9 @@ class CreateQrWizard extends Component
     public int $step = 1;
 
     /**
-     * Creation mode ('static' or 'dynamic').
+     * Creation mode ('dynamic' by default for tracking & editing, or 'static').
      */
-    public string $mode = 'static';
+    public string $mode = 'dynamic';
 
     /**
      * Selected QR code payload type.
@@ -146,19 +146,132 @@ class CreateQrWizard extends Component
     public string $saveTemplateDesc = '';
 
     // --------------------------------------------------
-    // Persisted State (Step 5)
+    // Persisted State (Step 5) & Edit Mode
     // --------------------------------------------------
 
+    public ?int $editingQrCodeId = null;
     public ?int $savedQrCodeId = null;
     public ?string $savedPublicId = null;
 
     /**
      * Mount lifecycle hook.
      */
-    public function mount(): void
+    public function mount(?int $editQrId = null): void
     {
         $this->eventStartDate = now()->addDays(7)->format('Y-m-d\TH:i');
         $this->eventEndDate = now()->addDays(7)->addHours(2)->format('Y-m-d\TH:i');
+
+        $targetEditId = $editQrId ?? (request()->query('edit') ? (int) request()->query('edit') : null);
+        if ($targetEditId) {
+            $qr = QRCodeModel::with(['design', 'content'])->find($targetEditId);
+            if ($qr) {
+                $this->loadQrForEditing($qr);
+                return;
+            }
+        }
+
+        $queryType = request()->query('type');
+        if (is_string($queryType) && $queryType !== '') {
+            $allowed = ['url', 'text', 'phone', 'sms', 'email', 'wifi', 'vcard', 'whatsapp', 'upi', 'location', 'maps', 'event', 'social', 'file', 'pdf', 'image', 'document'];
+            if (in_array($queryType, $allowed, true)) {
+                $this->selectType($queryType);
+                $this->step = 2;
+            }
+        }
+    }
+
+    /**
+     * Load an existing QR code into the wizard for editing.
+     */
+    protected function loadQrForEditing(QRCodeModel $qr): void
+    {
+        $this->editingQrCodeId = $qr->id;
+        $this->savedQrCodeId = $qr->id;
+        $this->savedPublicId = $qr->public_id;
+        $this->name = $qr->name;
+        $this->type = $qr->type ?: 'url';
+        $this->mode = $qr->mode ?: 'dynamic';
+        $this->step = 2;
+
+        // Hydrate structured content fields if present
+        $fields = $qr->content?->fields ?? [];
+        if (is_array($fields)) {
+            $this->url = (string) ($fields['url'] ?? $qr->destination_url ?? $qr->content_payload ?? $this->url);
+            $this->text = (string) ($fields['text'] ?? $fields['payload'] ?? $qr->content_payload ?? $this->text);
+            $this->phone = (string) ($fields['phone'] ?? $this->phone);
+            $this->smsPhone = (string) ($fields['phone'] ?? $this->smsPhone);
+            $this->smsMessage = (string) ($fields['message'] ?? $this->smsMessage);
+            $this->emailAddress = (string) ($fields['email'] ?? $this->emailAddress);
+            $this->emailSubject = (string) ($fields['subject'] ?? $this->emailSubject);
+            $this->emailBody = (string) ($fields['body'] ?? $this->emailBody);
+            $this->wifiSsid = (string) ($fields['ssid'] ?? $this->wifiSsid);
+            $this->wifiEncryption = (string) ($fields['encryption'] ?? $this->wifiEncryption);
+            $this->wifiHidden = (bool) ($fields['hidden'] ?? $this->wifiHidden);
+            $this->vcardFirstName = (string) ($fields['first_name'] ?? $this->vcardFirstName);
+            $this->vcardLastName = (string) ($fields['last_name'] ?? $this->vcardLastName);
+            $this->vcardOrganization = (string) ($fields['organization'] ?? $this->vcardOrganization);
+            $this->vcardTitle = (string) ($fields['title'] ?? $this->vcardTitle);
+            $this->vcardPhoneMobile = (string) ($fields['phone_mobile'] ?? $this->vcardPhoneMobile);
+            $this->vcardEmail = (string) ($fields['email'] ?? $this->vcardEmail);
+            $this->vcardWebsite = (string) ($fields['website'] ?? $this->vcardWebsite);
+            $this->whatsappPhone = (string) ($fields['phone'] ?? $this->whatsappPhone);
+            $this->whatsappMessage = (string) ($fields['message'] ?? $this->whatsappMessage);
+            $this->upiVpa = (string) ($fields['vpa'] ?? $this->upiVpa);
+            $this->upiPayeeName = (string) ($fields['payee_name'] ?? $this->upiPayeeName);
+            $this->upiAmount = (string) ($fields['amount'] ?? $this->upiAmount);
+            $this->upiNote = (string) ($fields['note'] ?? $this->upiNote);
+            $this->locationQuery = (string) ($fields['query'] ?? $this->locationQuery);
+            $this->locationLat = (string) ($fields['lat'] ?? $this->locationLat);
+            $this->locationLng = (string) ($fields['lng'] ?? $this->locationLng);
+            $this->eventTitle = (string) ($fields['title'] ?? $this->eventTitle);
+            if (! empty($fields['start'])) {
+                $this->eventStartDate = (string) $fields['start'];
+            }
+            if (! empty($fields['end'])) {
+                $this->eventEndDate = (string) $fields['end'];
+            }
+            $this->socialPlatform = (string) ($fields['platform'] ?? $this->socialPlatform);
+            $this->socialHandle = (string) ($fields['handle'] ?? $this->socialHandle);
+        } elseif ($qr->destination_url || $qr->content_payload) {
+            $raw = (string) ($qr->destination_url ?: $qr->content_payload);
+            if ($this->type === 'url') {
+                $this->url = $raw;
+            } elseif ($this->type === 'text') {
+                $this->text = $raw;
+            }
+        }
+
+        // Hydrate design options
+        if ($qr->design) {
+            $d = $qr->design;
+            $this->foregroundColor = $d->foreground_color ?: '#1e293b';
+            $this->backgroundColor = $d->background_color ?: '#ffffff';
+            $this->transparentBg = (bool) $d->transparent_bg;
+            $this->moduleShape = $d->module_shape ?: 'square';
+            $this->eyeShape = $d->eye_shape ?: 'square';
+            $this->eyeColor = (string) ($d->eye_color ?? '');
+            $this->frameType = $d->frame_type ?: 'none';
+            $this->frameText = $d->frame_text ?: 'SCAN ME';
+            $this->frameColor = $d->frame_color ?: '#ffffff';
+            $this->frameBgColor = $d->frame_bg_color ?: '#2563eb';
+            $this->frameFont = $d->frame_font ?: 'Inter, -apple-system, sans-serif';
+            $this->logoPath = $d->logo_path;
+            $this->logoSizePercent = (int) ($d->logo_size_percent ?: 20);
+            $this->errorCorrection = $d->error_correction ?: 'M';
+            $this->margin = (int) ($d->margin ?? 2);
+        }
+    }
+
+    /**
+     * Automatically keep trackable HTTP-based formats Dynamic by default,
+     * and native protocol formats (Wi-Fi, UPI, vCard, Tel) Static by default.
+     */
+    public function updatedType(string $value): void
+    {
+        if (! $this->editingQrCodeId) {
+            $dynamicFriendly = ['url', 'whatsapp', 'social', 'maps', 'location', 'file', 'pdf', 'image', 'document'];
+            $this->mode = in_array($value, $dynamicFriendly, true) ? 'dynamic' : 'static';
+        }
     }
 
     /**
@@ -167,7 +280,10 @@ class CreateQrWizard extends Component
     public function selectType(string $type): void
     {
         $this->type = $type;
-        $this->name = $this->getDefaultNameForType($type);
+        if (! $this->editingQrCodeId) {
+            $this->name = $this->getDefaultNameForType($type);
+            $this->updatedType($type);
+        }
     }
 
     /**
@@ -406,7 +522,7 @@ class CreateQrWizard extends Component
                     $rules['socialPlatform'] = 'required|string',
                     $rules['socialHandle'] = 'required|string|min:1',
                 ],
-                'pdf', 'image', 'document', 'file' => $rules['fileUpload'] = 'required|file|max:262144',
+                'pdf', 'image', 'document', 'file' => $this->editingQrCodeId ? null : ($rules['fileUpload'] = 'required|file|max:262144'),
                 default => null,
             };
 
@@ -476,12 +592,15 @@ class CreateQrWizard extends Component
     {
         $generator = app(QRGeneratorService::class);
         $payload = $this->payload;
+        if (empty($payload)) {
+            $payload = ($this->mode === 'dynamic') ? 'https://qrmaster.onrender.com' : 'QRMASTER Studio';
+        }
 
         $options = [
             'size' => 280,
             'margin' => $this->margin,
-            'foreground_color' => $this->foregroundColor,
-            'background_color' => $this->backgroundColor,
+            'foreground_color' => $this->foregroundColor ?: '#1d68f2',
+            'background_color' => $this->backgroundColor ?: '#ffffff',
             'transparent_bg' => $this->transparentBg,
             'module_shape' => $this->moduleShape,
             'eye_shape' => $this->eyeShape,
@@ -499,7 +618,17 @@ class CreateQrWizard extends Component
         try {
             return $generator->generateSvg($payload, $options);
         } catch (\Throwable $e) {
-            return '<svg width="280" height="280" viewBox="0 0 280 280"><rect width="280" height="280" fill="#f8fafc"/><text x="140" y="140" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="14">Configuring QR...</text></svg>';
+            // Always return a real, beautiful, working QR code SVG
+            try {
+                return $generator->generateSvg($payload ?: 'https://qrmaster.onrender.com', [
+                    'size' => 280,
+                    'foreground_color' => $this->foregroundColor ?: '#1d68f2',
+                    'background_color' => $this->backgroundColor ?: '#ffffff',
+                    'margin' => 2,
+                ]);
+            } catch (\Throwable $fallbackEx) {
+                return $generator->generateSvg('https://qrmaster.onrender.com', ['size' => 280]);
+            }
         }
     }
 
@@ -562,10 +691,14 @@ class CreateQrWizard extends Component
                 $fileStorageService = app(\App\Services\QR\QRFileStorageService::class);
                 $uploadedFileModel = $fileStorageService->storeFile($this->fileUpload, null, 'public');
                 $payload = route('qr.file.serve', $uploadedFileModel->uuid);
+            } elseif ($this->editingQrCodeId && in_array($this->type, ['pdf', 'image', 'document', 'file'])) {
+                $existingQr = QRCodeModel::find($this->editingQrCodeId);
+                if ($existingQr && $existingQr->destination_url) {
+                    $payload = $existingQr->destination_url;
+                }
             }
 
-            // 1. Create Design Record
-            $design = QRDesign::create([
+            $designAttributes = [
                 'foreground_color' => $this->foregroundColor,
                 'background_color' => $this->backgroundColor,
                 'transparent_bg' => $this->transparentBg,
@@ -581,37 +714,91 @@ class CreateQrWizard extends Component
                 'logo_size_percent' => $this->logoSizePercent,
                 'error_correction' => $this->errorCorrection,
                 'margin' => $this->margin,
-            ]);
+            ];
 
             $isDynamic = ($this->mode === 'dynamic');
 
-            // 2. Create QR Code Record
-            $qrCode = QRCodeModel::create([
-                'name' => $this->name,
-                'type' => $this->type,
-                'mode' => $isDynamic ? 'dynamic' : 'static',
-                'destination_url' => $isDynamic ? $payload : ($uploadedFileModel ? $payload : null),
-                'content_payload' => $isDynamic ? null : $payload,
-                'status' => 'active',
-                'design_id' => $design->id,
-                'format' => 'svg',
-                'file_path' => null,
-            ]);
+            if ($this->editingQrCodeId) {
+                $qrCode = QRCodeModel::with(['design', 'content'])->findOrFail($this->editingQrCodeId);
 
-            if ($uploadedFileModel) {
-                $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
-                $qrCode->update(['destination_url' => $payload]);
+                if ($qrCode->design) {
+                    $qrCode->design->update($designAttributes);
+                    $design = $qrCode->design;
+                } else {
+                    $design = QRDesign::create(array_merge($designAttributes, ['qr_code_id' => $qrCode->id]));
+                }
+
+                $newDestination = $isDynamic ? $payload : ($uploadedFileModel ? $payload : $qrCode->destination_url);
+
+                // Audit destination change if dynamic and destination URL changed
+                if ($isDynamic && $qrCode->destination_url && $newDestination && $qrCode->destination_url !== $newDestination && preg_match('/^https?:\/\//i', $newDestination)) {
+                    try {
+                        app(\App\Services\QR\QRDestinationManager::class)->updateDestination($qrCode, $newDestination);
+                    } catch (\Throwable) {
+                        // Fallback to direct update if custom scheme
+                    }
+                }
+
+                $qrCode->update([
+                    'name' => $this->name,
+                    'type' => $this->type,
+                    'mode' => $isDynamic ? 'dynamic' : 'static',
+                    'destination_url' => $newDestination,
+                    'content_payload' => $isDynamic ? null : $payload,
+                    'design_id' => $design->id,
+                ]);
+
+                if ($uploadedFileModel) {
+                    $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
+                    $qrCode->update(['destination_url' => $payload]);
+                }
+
+                if ($qrCode->content) {
+                    $qrCode->content->update([
+                        'type' => $this->type,
+                        'fields' => $this->gatherContentFields(),
+                        'normalized_payload' => $payload,
+                    ]);
+                } else {
+                    QRCodeContent::create([
+                        'qr_code_id' => $qrCode->id,
+                        'type' => $this->type,
+                        'fields' => $this->gatherContentFields(),
+                        'normalized_payload' => $payload,
+                    ]);
+                }
+            } else {
+                // 1. Create Design Record
+                $design = QRDesign::create($designAttributes);
+
+                // 2. Create QR Code Record
+                $qrCode = QRCodeModel::create([
+                    'name' => $this->name,
+                    'type' => $this->type,
+                    'mode' => $isDynamic ? 'dynamic' : 'static',
+                    'destination_url' => $isDynamic ? $payload : ($uploadedFileModel ? $payload : null),
+                    'content_payload' => $isDynamic ? null : $payload,
+                    'status' => 'active',
+                    'design_id' => $design->id,
+                    'format' => 'svg',
+                    'file_path' => null,
+                ]);
+
+                if ($uploadedFileModel) {
+                    $uploadedFileModel->update(['qr_code_id' => $qrCode->id]);
+                    $qrCode->update(['destination_url' => $payload]);
+                }
+
+                $design->update(['qr_code_id' => $qrCode->id]);
+
+                // 3. Create Structured Content Record
+                QRCodeContent::create([
+                    'qr_code_id' => $qrCode->id,
+                    'type' => $this->type,
+                    'fields' => $this->gatherContentFields(),
+                    'normalized_payload' => $payload,
+                ]);
             }
-
-            $design->update(['qr_code_id' => $qrCode->id]);
-
-            // 3. Create Structured Content Record
-            QRCodeContent::create([
-                'qr_code_id' => $qrCode->id,
-                'type' => $this->type,
-                'fields' => $this->gatherContentFields(),
-                'normalized_payload' => $payload,
-            ]);
 
             // 4. Render and Cache Master SVG in Storage
             $generator = app(QRGeneratorService::class);
@@ -626,12 +813,13 @@ class CreateQrWizard extends Component
             $this->savedPublicId = $qrCode->public_id;
             $this->step = 5;
 
-            session()->flash('success', "QR code '{$qrCode->name}' created and saved successfully!");
+            $actionWord = $this->editingQrCodeId ? 'updated' : 'created and saved';
+            session()->flash('success', "QR code '{$qrCode->name}' {$actionWord} successfully!");
         } catch (ValidationException $e) {
             $this->step = 2;
             throw $e;
         } catch (\Throwable $e) {
-            session()->flash('error', "Failed to create QR code: " . $e->getMessage());
+            session()->flash('error', "Failed to save QR code: " . $e->getMessage());
         }
     }
 

@@ -63,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/qr/backup/json', [QRBackupController::class, 'downloadJson'])->name('qr.backup.json');
     Route::get('/qr/analytics', [QRAnalyticsController::class, 'index'])->name('qr.analytics.index');
     Route::get('/qr/create', [QRStudioController::class, 'create'])->name('qr.create');
+    Route::get('/qr/{qrCode}/edit', [QRStudioController::class, 'edit'])->name('qr.edit');
     Route::get('/qr/{qrCode}/analytics', [QRAnalyticsController::class, 'show'])->name('qr.analytics.show');
     Route::get('/qr/{qrCode}/history', [QRStudioController::class, 'history'])->name('qr.history');
     Route::post('/qr/{qrCode}/rollback/{historyId}', [QRStudioController::class, 'rollback'])->name('qr.rollback');

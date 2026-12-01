@@ -52,7 +52,7 @@ class Phase3StaticGeneratorTest extends TestCase
         Livewire::actingAs($owner)
             ->test(CreateQrWizard::class)
             ->assertSet('step', 1)
-            ->assertSet('mode', 'static')
+            ->assertSet('mode', 'dynamic')
             ->assertSet('type', 'url')
             ->assertSee('Website URL')
             ->assertSee('Plain Text')

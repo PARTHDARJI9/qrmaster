@@ -67,6 +67,8 @@ class DashboardController extends Controller
         $mostScannedQr = QRCodeModel::orderByDesc('scan_count')->first();
         $recentQrCodes = QRCodeModel::latest()->take(6)->get();
         $popularQrCodes = QRCodeModel::orderByDesc('scan_count')->take(5)->get();
+        $recentScans = QRScan::with('qrCode')->orderByDesc('scanned_at')->take(8)->get();
+        $uniqueScannersTotal = (int) QRScan::distinct('visitor_hash')->count('visitor_hash');
 
         $qrTypeDistribution = QRCodeModel::select('type', DB::raw('count(*) as count'))
             ->groupBy('type')
@@ -98,6 +100,8 @@ class DashboardController extends Controller
             'mostScannedQr',
             'recentQrCodes',
             'popularQrCodes',
+            'recentScans',
+            'uniqueScannersTotal',
             'qrTypeDistribution',
             'qrScanTimeSeries'
         ));

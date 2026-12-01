@@ -84,7 +84,7 @@
 
                 <div class="card-body p-4 text-center">
                     <div class="p-4 bg-light rounded-4 border d-inline-flex align-items-center justify-content-center shadow-inner mx-auto mb-3" style="max-width: 100%;">
-                        <div style="width: 260px; height: 260px; display: flex; align-items: center; justify-content: center;">
+                        <div class="qrm-svg-preview" style="max-width: 260px;">
                             {!! $svgPreview !!}
                         </div>
                     </div>

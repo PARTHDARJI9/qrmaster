@@ -4,13 +4,18 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fs-8">
-                    Studio Generator
+                    {{ $editingQrCodeId ? 'Studio Editor' : 'Studio Generator' }}
                 </span>
                 <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 fs-8 font-monospace">
                     Mode: {{ strtoupper($mode) }}
                 </span>
+                @if ($editingQrCodeId && $savedPublicId)
+                    <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-1 fs-8 font-monospace">
+                        /r/{{ $savedPublicId }}
+                    </span>
+                @endif
             </div>
-            <h3 class="fw-bold text-dark mb-0">Create QR Code</h3>
+            <h3 class="fw-bold text-dark mb-0">{{ $editingQrCodeId ? 'Edit QR Code' : 'Create QR Code' }}</h3>
         </div>
 
         <!-- Quick Wizard Navigation Controls -->
@@ -165,6 +170,7 @@
 
                                 // Business & Payments
                                 ['id' => 'upi', 'name' => 'UPI Payment (INR)', 'desc' => 'Google Pay, PhonePe, Paytm, BHIM instant pay', 'icon' => 'bi-cash-coin', 'cat' => 'business', 'popular' => true],
+                                ['id' => 'file', 'name' => 'PDF / Document', 'desc' => 'Share PDF brochure, menu, image or document', 'icon' => 'bi-file-earmark-pdf-fill', 'cat' => 'business'],
                             ];
                         @endphp
 
@@ -215,15 +221,25 @@
             {{-- STEP 2: ENTER CONTENT FORM --}}
             @if ($step === 2)
                 <div class="card shadow-sm border bg-white mb-4">
-                    <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between border-bottom">
+                    <div class="card-header bg-white py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom">
                         <div>
                             <h5 class="fw-bold text-dark mb-0">Configure Content: {{ strtoupper($type) }}</h5>
                             <small class="text-muted">Fill in the required information for your {{ $type }} payload</small>
                         </div>
-                        <button type="button" wire:click="setStep(1)" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
-                            <i class="bi bi-arrow-left-short"></i>
-                            <span>Change Type</span>
-                        </button>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="btn-group btn-group-sm bg-light p-1 rounded-pill border" role="group">
+                                <button type="button" wire:click="$set('mode', 'dynamic')" class="btn btn-xs px-2.5 {{ $mode === 'dynamic' ? 'btn-primary' : 'btn-light border-0 text-muted' }}">
+                                    Dynamic
+                                </button>
+                                <button type="button" wire:click="$set('mode', 'static')" class="btn btn-xs px-2.5 {{ $mode === 'static' ? 'btn-primary' : 'btn-light border-0 text-muted' }}">
+                                    Static
+                                </button>
+                            </div>
+                            <button type="button" wire:click="setStep(1)" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-arrow-left-short"></i>
+                                <span>Change Type</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="card-body p-4">
@@ -949,7 +965,7 @@
 
         <!-- Right Column: Sticky Live QR Preview Card -->
         <div class="col-lg-5 col-xl-4">
-            <div class="sticky-top" style="top: calc(var(--ls-topbar-height) + 1.5rem); z-index: 10;">
+            <div class="sticky-top" style="top: 1.25rem; z-index: 10;">
                 <div class="card shadow-sm border bg-white overflow-hidden">
                     <div class="card-header bg-white py-2.5 px-3.5 d-flex align-items-center justify-content-between border-bottom">
                         <div class="d-flex align-items-center gap-2">
@@ -1010,7 +1026,7 @@
                                     <span class="mx-auto font-monospace fs-8 text-muted">qrmaster.local/preview</span>
                                 </div>
                                 <div class="p-3 text-center">
-                                    <div class="d-inline-block">
+                                    <div class="qrm-svg-preview">
                                         {!! $previewSvg !!}
                                     </div>
                                     <div class="small fw-bold text-dark mt-2">{{ $name }}</div>
@@ -1018,9 +1034,9 @@
                             </div>
                         @elseif ($previewMode === 'print')
                             <!-- Print A4 Sheet Mockup -->
-                            <div class="bg-white p-4 shadow-sm border text-center" style="width: 260px; min-height: 340px; border: 1px dashed #cbd5e1 !important;">
+                            <div class="bg-white p-4 shadow-sm border text-center" style="width: 260px; max-width: 100%; min-height: 320px; border: 1px dashed #cbd5e1 !important;">
                                 <div class="text-muted fs-8 text-uppercase letter-spacing-1 mb-2">Print Preview &middot; Cut Lines</div>
-                                <div class="d-inline-block p-1 border border-1 border-dashed mb-2">
+                                <div class="qrm-svg-preview p-1 border border-1 border-dashed mb-2">
                                     {!! $previewSvg !!}
                                 </div>
                                 <div class="fs-8 fw-bold text-dark">{{ $name }}</div>
@@ -1028,7 +1044,7 @@
                             </div>
                         @else
                             <!-- Canvas Mode -->
-                            <div class="bg-white p-3 rounded-3 shadow-xs border d-inline-block">
+                            <div class="bg-white p-3 rounded-3 shadow-xs border qrm-svg-preview">
                                 {!! $previewSvg !!}
                             </div>
                         @endif

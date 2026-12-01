@@ -258,6 +258,9 @@
                                     </td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
+                                            <a href="{{ route('qr.edit', $item->id) }}" class="btn btn-sm btn-light border p-1" title="Edit QR">
+                                                <i class="bi bi-pencil text-primary"></i>
+                                            </a>
                                             <a href="{{ route('qr.download.file', ['qrCode' => $item->id, 'format' => 'svg']) }}" class="btn btn-sm btn-light border p-1" title="Download SVG">
                                                 <i class="bi bi-download"></i>
                                             </a>
@@ -276,6 +279,87 @@
                     <i class="bi bi-qr-code fs-1 d-block mb-2 text-secondary opacity-50"></i>
                     <p class="mb-2 fs-8">No QR codes created yet.</p>
                     <a href="{{ route('qr.create') }}" class="btn btn-sm btn-primary rounded-pill px-3">Create First QR</a>
+                </div>
+            @endif
+        </div>
+
+        <!-- 6. Live Scan Activity Feed ("Who Scanned & Device Details") -->
+        <div class="qrm-card p-4 mt-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h6 class="fw-bold text-dark mb-0 fs-6">Live Scan Activity</h6>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle fs-9">
+                            {{ number_format($totalScans) }} Scans &middot; {{ number_format($uniqueScannersTotal ?? 0) }} Unique People
+                        </span>
+                    </div>
+                    <small class="text-muted fs-8">Real-time phone &amp; browser scans with device, OS, and country breakdown</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" onclick="window.location.reload()" class="btn btn-xs btn-light border d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-arrow-clockwise text-primary"></i>
+                        <span>Refresh</span>
+                    </button>
+                    <a href="{{ route('qr.analytics.index') }}" class="btn btn-xs btn-outline-primary">
+                        Full Analytics &rarr;
+                    </a>
+                </div>
+            </div>
+
+            @if (isset($recentScans) && $recentScans->count() > 0)
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 fs-8">
+                        <thead class="table-light fs-9 text-uppercase text-muted">
+                            <tr>
+                                <th class="border-0 rounded-start">QR Code</th>
+                                <th class="border-0">Device &amp; OS</th>
+                                <th class="border-0">Browser</th>
+                                <th class="border-0 text-center">Country</th>
+                                <th class="border-0 text-center">Visitor</th>
+                                <th class="border-0 text-end rounded-end">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($recentScans as $scan)
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark text-truncate" style="max-width: 150px;">
+                                            {{ $scan->qrCode->name ?? 'QR Code' }}
+                                        </div>
+                                        <small class="text-muted font-monospace fs-9">/r/{{ $scan->qrCode->public_id ?? '-' }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">{{ ucfirst($scan->device_category ?? 'Mobile') }}</span>
+                                        <span class="text-muted ms-1">{{ $scan->os ?? 'Unknown' }}</span>
+                                    </td>
+                                    <td class="text-secondary">{{ $scan->browser ?? 'Browser' }}</td>
+                                    <td class="text-center">
+                                        @if ($scan->country_code)
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ strtoupper($scan->country_code) }}</span>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
+                                        @if ($scan->is_unique)
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Unique</span>
+                                        @else
+                                            <span class="badge bg-light text-muted border">Repeat</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end text-nowrap text-muted">
+                                        {{ $scan->scanned_at->diffForHumans() }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-broadcast fs-2 d-block mb-2 text-primary opacity-50"></i>
+                    <p class="mb-1 fs-8 fw-semibold text-dark">Waiting for first live scan</p>
+                    <small class="fs-8 d-block">Create a Dynamic QR code and scan it with any mobile camera to see live visitor counts, device OS, and location here immediately.</small>
                 </div>
             @endif
         </div>

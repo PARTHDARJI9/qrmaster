@@ -89,15 +89,21 @@ class QRRedirectController extends Controller
         }
 
         // 7. Record scan analytics
-        $this->scanTrackingService->trackScan($qrCode, $request);
+        $scanResult = $this->scanTrackingService->trackScan($qrCode, $request);
 
-        // 8. Redirect
-        return redirect()->away($destination, 302, [
+        // 8. Redirect and attach privacy-preserving visitor cookie
+        $response = redirect()->away($destination, 302, [
             'Cache-Control' => 'no-cache, no-store, must-revalidate',
             'Pragma' => 'no-cache',
             'Expires' => '0',
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);
+
+        if (! empty($scanResult['visitor_id'])) {
+            app(\App\Services\VisitorService::class)->attachVisitorCookie($response, $scanResult['visitor_id']);
+        }
+
+        return $response;
     }
 
     /**

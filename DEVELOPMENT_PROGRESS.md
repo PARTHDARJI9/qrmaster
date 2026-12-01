@@ -229,5 +229,10 @@
 
 ## 9. Test Coverage & Verification
 
-- Current Test Suite: 213 tests passing (1089 assertions).
-- Target Test Suite for Phase 8: File Storage & Bulk Generation Studio (PDF/Image/Document QR codes, batch CSV generation).
+- **Phase 9–12, Geo Analytics & Design Extensions (Completed):**
+  - Export & Print Studio (`Phase9ExportAndPrintTest`), Lifecycle & 1-Click JSON Restore (`Phase10LifecycleAndBackupTest`), Security Audit (`Phase11SecurityAuditTest`), Localization (`Phase12LocalizationAndPolishTest`).
+  - **India Geographic Analytics (`/qr/geo-analytics`):** 36-state interactive SVG India map, State Analytics, City Analytics, Device Analytics, QR-wise Analytics, Date Filters, and 2.5s Live Scan Feed (`GeoAnalyticsTest`).
+  - **8 QR Module Patterns & 8 Corner Eye Styles:** `CustomModule`, `CustomEye`, visual Studio SVG picker cards, and PNG/JPG raster parity.
+- **Secure Personal Document Sharing & Rotating QR Module (Completed):**
+  - Private-disk uploads (`jpg/jpeg/png/webp/pdf/office/txt/csv`) & SSRF-hardened URL importer (`SecureDocumentStorageService`).
+  - 5-minute default cryptographic rotating QR tokens (`SecureSharingService`) with hashed DB tokens (`secure_qr_tokens`), distributed lock concurrency safety, independent `SecureViewerSession` enforcement, protected document viewer (`/secure-share/{token}`, `/secure-share/view/{uuid}`), privacy access analytics, and full automated test suite (`SecurePersonalSharingTest`).

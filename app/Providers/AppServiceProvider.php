@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\SecureDocument;
+use App\Policies\SecureDocumentPolicy;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(SecureDocument::class, SecureDocumentPolicy::class);
+
         if (app()->environment('production') || env('APP_ENV') === 'production' || request()->server->has('HTTP_X_FORWARDED_PROTO') || request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
         }

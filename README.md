@@ -56,6 +56,11 @@ Inspired by the functionality of ME-QR, QRMASTER is engineered exclusively for *
    - **Business Profile**: Multi-field business cards and landing destinations.
 4. **Controlled File QRs**:
    - **PDF, Image, Document**: Secure uploads stored in date-partitioned storage (`qrmaster/files/{Y}/{m}`) and served strictly through controlled application endpoints (`/f/{uuid}` and `/f/{uuid}/download`), never exposing physical file paths.
+5. **Secure Personal Document Sharing & Rotating QR (`/secure-sharing`)**:
+   - Upload personal documents/images or safely import from HTTPS URLs (with DNS/redirect SSRF defense) into isolated private storage (`storage/app/private`).
+   - Automatically issues 256-bit hashed temporary QR codes that rotate every 5 minutes (configurable 1–15 min) with server-enforced expiry, independent protected viewer sessions (`View Only` / `Allow Download` / password lock / immediate revocation), and privacy-preserving access history.
+6. **India Geographic Analytics (`/qr/geo-analytics`) & 8×8 QR Geometry Studio**:
+   - Interactive 36-state India Map, State/City/Device/QR-wise breakdowns, Date Filters, Zero-Refresh Live Scan Feed, and 8 Module Patterns × 8 Corner Eye Styles.
 
 ---
 

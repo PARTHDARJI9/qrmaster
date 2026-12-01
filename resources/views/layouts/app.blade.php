@@ -58,6 +58,11 @@
                     <span>QR Library</span>
                 </a>
 
+                <a href="{{ route('secure-sharing.index') }}" class="qrm-nav-link {{ request()->routeIs('secure-sharing.*') ? 'active' : '' }}">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    <span>Secure Sharing</span>
+                </a>
+
                 <a href="{{ route('qr.analytics.index') }}" class="qrm-nav-link {{ request()->routeIs('qr.analytics.index') || request()->routeIs('qr.analytics.show') ? 'active' : '' }}">
                     <i class="bi bi-bar-chart-fill"></i>
                     <span>Analytics</span>

@@ -15,6 +15,8 @@ use App\Http\Controllers\QRRedirectController;
 use App\Http\Controllers\QRStudioController;
 use App\Http\Controllers\RedirectController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SecureSharingController;
+use App\Http\Controllers\SecureShareViewerController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +87,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/export/clicks', [ReportController::class, 'exportClicks'])->name('reports.export.clicks');
     Route::get('/reports/export/links', [ReportController::class, 'exportLinks'])->name('reports.export.links');
 
+    // Secure Personal Document Sharing & Rotating QR Module
+    Route::get('/secure-sharing', [SecureSharingController::class, 'index'])->name('secure-sharing.index');
+    Route::post('/secure-sharing/upload', [SecureSharingController::class, 'storeUpload'])->name('secure-sharing.upload');
+    Route::post('/secure-sharing/import-url', [SecureSharingController::class, 'importFromUrl'])->name('secure-sharing.import-url');
+    Route::post('/secure-sharing/{document}/rotate', [SecureSharingController::class, 'rotateQr'])->name('secure-sharing.rotate');
+    Route::put('/secure-sharing/{document}/settings', [SecureSharingController::class, 'updateSettings'])->name('secure-sharing.settings');
+    Route::post('/secure-sharing/{document}/resume', [SecureSharingController::class, 'startOrResume'])->name('secure-sharing.resume');
+    Route::post('/secure-sharing/{document}/pause', [SecureSharingController::class, 'pause'])->name('secure-sharing.pause');
+    Route::post('/secure-sharing/{document}/revoke', [SecureSharingController::class, 'revoke'])->name('secure-sharing.revoke');
+    Route::post('/secure-sharing/{document}/replace', [SecureSharingController::class, 'replaceFile'])->name('secure-sharing.replace');
+    Route::get('/secure-sharing/{document}/owner-preview', [SecureSharingController::class, 'ownerPreview'])->name('secure-sharing.owner-preview');
+    Route::delete('/secure-sharing/{document}', [SecureSharingController::class, 'destroy'])->name('secure-sharing.destroy');
+
     // System Settings & Profile
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile.update');
@@ -100,6 +115,26 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::post('/r/{publicId}/verify', [QRRedirectController::class, 'verifyPassword'])
         ->where('publicId', '[a-zA-Z0-9_\-]+')
         ->name('qr.redirect.verify');
+});
+
+// Secure Temporary Document Viewer & Rotating QR Scanner (Public Protected Routes)
+Route::middleware('throttle:60,1')->prefix('secure-share')->group(function () {
+    Route::get('/view/{viewerUuid}', [SecureShareViewerController::class, 'viewer'])
+        ->whereUuid('viewerUuid')
+        ->name('secure-share.viewer');
+
+    Route::post('/view/{viewerUuid}/unlock', [SecureShareViewerController::class, 'unlock'])
+        ->whereUuid('viewerUuid')
+        ->middleware('throttle:10,1')
+        ->name('secure-share.unlock');
+
+    Route::get('/view/{viewerUuid}/stream', [SecureShareViewerController::class, 'stream'])
+        ->whereUuid('viewerUuid')
+        ->name('secure-share.stream');
+
+    Route::get('/{token}', [SecureShareViewerController::class, 'scan'])
+        ->where('token', '[a-fA-F0-9]{32,128}')
+        ->name('secure-share.scan');
 });
 
 // Catch-all Public Short-Link Redirection & Password Verification

@@ -160,4 +160,22 @@ return [
         'rate_limit_per_minute' => 120,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Secure Personal Document Sharing & Rotating QR Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'secure_sharing' => [
+        'disk' => 'local', // Private disk (storage/app/private) — never publicly exposed
+        'storage_prefix' => 'secure-sharing',
+        'max_upload_bytes' => env('QRMASTER_SECURE_SHARE_MAX_BYTES', 15 * 1024 * 1024), // 15 MB
+        'default_token_lifetime_seconds' => 300, // 5 minutes
+        'allowed_token_lifetimes' => [60, 180, 300, 600, 900],
+        'allowed_viewer_lifetimes' => [60, 300, 600, 900],
+        'default_viewer_lifetime_seconds' => 300,
+        'url_import_timeout_seconds' => 10,
+        'url_import_max_redirects' => 3,
+    ],
+
 ];

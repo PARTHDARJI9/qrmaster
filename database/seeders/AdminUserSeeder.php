@@ -9,38 +9,28 @@ use Illuminate\Support\Facades\Hash;
 class AdminUserSeeder extends Seeder
 {
     /**
-     * Run the database seeds for initial production administrator.
+     * Run the database seeds for initial production administrator without overwriting existing passwords.
      */
     public function run(): void
     {
         $adminEmail = env('ADMIN_EMAIL', 'admin@qrmaster.local');
         $adminPassword = env('ADMIN_PASSWORD', 'admin123456');
 
-        User::updateOrCreate(
-            ['email' => 'parmarparth1718@gmail.com'],
-            [
-                'name' => 'Parth Parmar',
-                'password' => Hash::make('admin@123'),
-                'is_active' => true,
-            ]
-        );
+        $accounts = [
+            ['email' => 'parmarparth1718@gmail.com', 'name' => 'Parth Parmar', 'password' => 'admin@123'],
+            ['email' => $adminEmail, 'name' => 'QRMASTER Administrator', 'password' => $adminPassword],
+            ['email' => 'owner@qrmaster.local', 'name' => 'Studio Owner', 'password' => $adminPassword],
+        ];
 
-        User::updateOrCreate(
-            ['email' => $adminEmail],
-            [
-                'name' => 'QRMASTER Administrator',
-                'password' => Hash::make($adminPassword),
-                'is_active' => true,
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'owner@qrmaster.local'],
-            [
-                'name' => 'Studio Owner',
-                'password' => Hash::make($adminPassword),
-                'is_active' => true,
-            ]
-        );
+        foreach ($accounts as $acc) {
+            if (! User::where('email', $acc['email'])->exists()) {
+                User::create([
+                    'name' => $acc['name'],
+                    'email' => $acc['email'],
+                    'password' => Hash::make($acc['password']),
+                    'is_active' => true,
+                ]);
+            }
+        }
     }
 }

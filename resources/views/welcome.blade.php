@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'QRMASTER') }} &middot; Personal QR Code Studio</title>
+    @include('partials.favicon')
 
     <!-- Google Fonts & Bootstrap 5.3 CDN Fallback -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

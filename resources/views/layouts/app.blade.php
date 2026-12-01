@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Studio') &middot; {{ config('app.name', 'QRMASTER') }}</title>
+    @include('partials.favicon')
 
     <!-- Google Fonts & Bootstrap 5.3 CDN Fallback -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

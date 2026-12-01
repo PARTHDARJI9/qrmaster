@@ -385,8 +385,8 @@
                 @foreach($documents as $doc)
                     @php
                         $s = $doc->activeSession;
-                        $tok = $s?->activeToken;
-                        $rem = $tok ? max(0, (int) now()->diffInSeconds($tok->expires_at, false)) : 0;
+                        $cardPreview = $cardQrPreviews[$doc->id] ?? null;
+                        $rem = $cardPreview ? (int) ($cardPreview['remaining_seconds'] ?? 0) : 0;
                         $isSelected = $selectedDocument && $selectedDocument->id === $doc->id;
                     @endphp
                     <div class="col-12 col-md-6 col-xl-4">
@@ -405,13 +405,17 @@
                                         {{ strtoupper($doc->extension) }} &middot; {{ $doc->humanFileSize() }} &middot; {{ $doc->uploaded_at?->format('M d, H:i') }}
                                     </div>
                                 </div>
-                                <span class="badge {{ $doc->status === 'active' ? 'bg-success-subtle text-success' : ($doc->status === 'paused' ? 'bg-warning-subtle text-dark' : 'bg-danger-subtle text-danger') }} fs-9">
-                                    {{ ucfirst($doc->status) }}
-                                </span>
+                                @if(!empty($cardPreview['qr_svg_data_uri']))
+                                    <img src="{{ $cardPreview['qr_svg_data_uri'] }}" alt="QR Preview" class="rounded-2 border bg-white p-0.5 flex-shrink-0" style="width: 44px; height: 44px;">
+                                @else
+                                    <span class="badge {{ $doc->status === 'paused' ? 'bg-warning-subtle text-dark' : 'bg-danger-subtle text-danger' }} fs-9">
+                                        {{ ucfirst($doc->status) }}
+                                    </span>
+                                @endif
                             </div>
 
                             <div class="d-flex align-items-center justify-content-between fs-9 text-muted bg-light rounded-3 px-2.5 py-2 mb-3">
-                                <span><i class="bi bi-eye me-1 text-primary"></i>{{ $doc->accesses_count }} events</span>
+                                <span><i class="bi bi-eye me-1 text-primary"></i>{{ $doc->accesses_count }} accesses</span>
                                 <span>
                                     <i class="bi bi-clock me-1 text-info"></i>
                                     @if($doc->status === 'active' && $rem > 0)
@@ -426,8 +430,26 @@
 
                             <div class="mt-auto d-flex flex-wrap gap-1.5">
                                 <a href="{{ route('secure-sharing.index', ['doc' => $doc->public_uuid]) }}" class="btn btn-sm {{ $isSelected ? 'btn-primary' : 'btn-outline-primary' }} flex-grow-1">
-                                    <i class="bi bi-qr-code me-1"></i> {{ $isSelected ? 'Active View' : 'Manage & Show QR' }}
+                                    <i class="bi bi-qr-code me-1"></i> {{ $isSelected ? 'Active QR' : 'Show QR' }}
                                 </a>
+                                <a href="{{ route('secure-sharing.index', ['doc' => $doc->public_uuid, 'history' => 'selected']) }}#qrm-sec-history-section" class="btn btn-sm btn-light border" title="View Access History">
+                                    <i class="bi bi-clock-history"></i>
+                                </a>
+                                @if($doc->status === 'active')
+                                    <form method="POST" action="{{ route('secure-sharing.pause', $doc) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-light border text-warning" title="Pause Sharing"><i class="bi bi-pause-fill"></i></button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('secure-sharing.resume', $doc) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-light border text-success" title="Start / Resume Sharing"><i class="bi bi-play-fill"></i></button>
+                                    </form>
+                                @endif
+                                <form method="POST" action="{{ route('secure-sharing.revoke', $doc) }}" onsubmit="return confirm('Revoke access immediately?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-light border text-danger" title="Revoke Access"><i class="bi bi-shield-x"></i></button>
+                                </form>
                                 <form method="POST" action="{{ route('secure-sharing.destroy', $doc) }}" onsubmit="return confirm('Delete document permanently?')">
                                     @csrf
                                     @method('DELETE')
@@ -442,14 +464,26 @@
     </div>
 
     {{-- Recent Access History & Analytics --}}
-    <div class="qrm-sec-card p-4">
-        <div class="d-flex align-items-center justify-content-between mb-3">
+    <div id="qrm-sec-history-section" class="qrm-sec-card p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
                 <h2 class="h6 fw-bold text-dark mb-0">
                     <i class="bi bi-activity text-primary me-1"></i>
                     Access History &amp; Privacy Analytics
                 </h2>
                 <small class="text-muted fs-9">Tracks valid scans, expired attempts, unauthorized access, and protected document views (no raw IPs stored)</small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle fs-9">Valid Scans: {{ $accessAnalytics['valid_scans'] ?? 0 }}</span>
+                <span class="badge bg-warning-subtle text-dark border border-warning fs-9">Expired Attempts: {{ $accessAnalytics['expired_attempts'] ?? 0 }}</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle fs-9">Unauthorized/Revoked: {{ $accessAnalytics['unauthorized_attempts'] ?? 0 }}</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-9">Document Views: {{ $accessAnalytics['document_views'] ?? 0 }}</span>
+                @if($selectedDocument)
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ route('secure-sharing.index', ['doc' => $selectedDocument->public_uuid]) }}#qrm-sec-history-section" class="btn {{ ($historyScope ?? 'all') === 'all' ? 'btn-primary' : 'btn-light border' }}">All</a>
+                        <a href="{{ route('secure-sharing.index', ['doc' => $selectedDocument->public_uuid, 'history' => 'selected']) }}#qrm-sec-history-section" class="btn {{ ($historyScope ?? 'all') === 'selected' ? 'btn-primary' : 'btn-light border' }}">Selected Doc</a>
+                    </div>
+                @endif
             </div>
         </div>
 

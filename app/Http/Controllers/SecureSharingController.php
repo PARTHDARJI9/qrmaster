@@ -47,13 +47,26 @@ class SecureSharingController extends Controller
 
         $activeQr = null;
         $selectedAccesses = collect();
-        if ($selectedDocument) {
-            $session = $selectedDocument->activeSession;
-            if (! $session) {
-                $session = $this->sharingService->createSession($selectedDocument);
-                $selectedDocument->setRelation('activeSession', $session);
+        $cardQrPreviews = [];
+
+        foreach ($documents as $docItem) {
+            $docSession = $docItem->activeSession;
+            if (! $docSession) {
+                $docSession = $this->sharingService->createSession($docItem);
+                $docItem->setRelation('activeSession', $docSession);
             }
-            $activeQr = $this->sharingService->getOwnerQrStatus($session);
+            if ($docItem->status === 'active' && $docSession->status === 'active') {
+                $previewState = $this->sharingService->getOwnerQrStatus($docSession);
+                $cardQrPreviews[$docItem->id] = $previewState;
+                if ($selectedDocument && $selectedDocument->id === $docItem->id) {
+                    $activeQr = $previewState;
+                }
+            } elseif ($selectedDocument && $selectedDocument->id === $docItem->id) {
+                $activeQr = $this->sharingService->getOwnerQrStatus($docSession);
+            }
+        }
+
+        if ($selectedDocument) {
             $selectedAccesses = SecureDocumentAccess::where('secure_document_id', $selectedDocument->id)
                 ->orderByDesc('accessed_at')
                 ->take(20)
@@ -72,17 +85,29 @@ class SecureSharingController extends Controller
             'total_views' => SecureDocumentAccess::whereIn('access_result', ['valid_scan', 'document_viewed', 'document_downloaded'])->count(),
         ];
 
+        $accessAnalytics = [
+            'valid_scans' => SecureDocumentAccess::where('access_result', 'valid_scan')->count(),
+            'expired_attempts' => SecureDocumentAccess::whereIn('access_result', ['expired_qr', 'session_expired'])->count(),
+            'unauthorized_attempts' => SecureDocumentAccess::whereIn('access_result', ['unauthorized', 'invalid_qr', 'revoked_qr', 'password_failed'])->count(),
+            'document_views' => SecureDocumentAccess::whereIn('access_result', ['document_viewed', 'document_downloaded'])->count(),
+        ];
+
+        $historyScope = $request->query('history') === 'selected' && $selectedDocument ? 'selected' : 'all';
         $recentActivity = SecureDocumentAccess::with('document')
+            ->when($historyScope === 'selected' && $selectedDocument, fn ($q) => $q->where('secure_document_id', $selectedDocument->id))
             ->orderByDesc('accessed_at')
-            ->take(15)
+            ->take(20)
             ->get();
 
         return view('secure-sharing.index', compact(
             'documents',
             'selectedDocument',
             'activeQr',
+            'cardQrPreviews',
             'selectedAccesses',
             'stats',
+            'accessAnalytics',
+            'historyScope',
             'recentActivity'
         ));
     }

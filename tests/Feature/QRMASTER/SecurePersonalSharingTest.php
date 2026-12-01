@@ -329,4 +329,51 @@ class SecurePersonalSharingTest extends TestCase
         // Access analytics recorded valid/expired/password events
         $this->assertGreaterThanOrEqual(2, SecureDocumentAccess::where('secure_document_id', $doc->id)->count());
     }
+
+    public function test_pause_resume_replace_delete_and_reopen_after_expiry_work_securely(): void
+    {
+        $file = UploadedFile::fake()->image('initial.png', 200, 200);
+        $doc = app(SecureDocumentStorageService::class)->storeUpload($file, 'Tax Filing', $this->owner);
+        $sharingService = app(SecureSharingService::class);
+
+        $init = $sharingService->createSessionAndInitialQr($doc, ['token_lifetime_seconds' => 300]);
+        $token1 = basename(parse_url($init['qr_data']['share_url'], PHP_URL_PATH));
+
+        // Pause blocks scanning & revokes token1
+        $this->actingAs($this->owner)->post(route('secure-sharing.pause', $doc))->assertRedirect();
+        $this->get("/secure-share/{$token1}")->assertStatus(410);
+
+        // Resume generates a fresh working token
+        $this->actingAs($this->owner)->post(route('secure-sharing.resume', $doc))->assertRedirect();
+        $resumedStatus = $sharingService->getOwnerQrStatus($doc->activeSession->fresh());
+        $token2 = basename(parse_url($resumedStatus['share_url'], PHP_URL_PATH));
+        $this->assertNotSame($token1, $token2);
+
+        // Simulate owner closing dashboard and returning after 6 minutes (> 300s): expired token stays permanently invalid
+        $this->travel(360)->seconds();
+        $this->get("/secure-share/{$token2}")->assertStatus(410);
+
+        // Re-opening owner dashboard shows card QR previews, analytics, and rotates automatically without reviving token2
+        $dash = $this->actingAs($this->owner)->get(route('secure-sharing.index', ['doc' => $doc->public_uuid]));
+        $dash->assertStatus(200);
+        $dash->assertSee('Tax Filing');
+        $dash->assertSee('Valid Scans:');
+        $dash->assertSee('Expired Attempts:');
+        $this->get("/secure-share/{$token2}")->assertStatus(410);
+
+        // Replace document file stores new private binary and removes old path
+        $oldPath = $doc->fresh()->storage_path;
+        $newFile = UploadedFile::fake()->image('updated-tax.jpg', 300, 300);
+        $this->actingAs($this->owner)
+            ->post(route('secure-sharing.replace', $doc), ['replacement_file' => $newFile])
+            ->assertRedirect();
+        Storage::disk('local')->assertMissing($oldPath);
+        Storage::disk('local')->assertExists($doc->fresh()->storage_path);
+
+        // Delete removes private file cleanly
+        $currentPath = $doc->fresh()->storage_path;
+        $this->actingAs($this->owner)->delete(route('secure-sharing.destroy', $doc))->assertRedirect();
+        Storage::disk('local')->assertMissing($currentPath);
+        $this->assertSoftDeleted('secure_documents', ['id' => $doc->id]);
+    }
 }

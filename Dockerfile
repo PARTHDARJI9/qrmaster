@@ -66,8 +66,9 @@ RUN chmod +x /usr/local/bin/entrypoint.sh \
 # Install production PHP packages (no dev)
 RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
 
-# Create storage symlink and pre-warm Blade view cache during image build
-RUN php artisan storage:link || true
+# Discover packages and create storage symlink during image build
+RUN php artisan package:discover --ansi || true \
+    && php artisan storage:link || true
 
 # Create necessary directories and set full permissions
 RUN mkdir -p storage/logs \

@@ -29,7 +29,10 @@ class HealthCheckController extends Controller
         } catch (Throwable $e) {
             $dbStatus = 'disconnected';
             $dbError = config('app.debug') ? $e->getMessage() : 'Unable to connect to database';
-            $httpStatus = 503;
+            // Return 503 only when ?strict=1 is explicitly requested so Render health probes do not mask diagnostics behind 502
+            if ($request->boolean('strict', false)) {
+                $httpStatus = 503;
+            }
         }
 
         $storageWritable = is_writable(storage_path('framework/cache'));

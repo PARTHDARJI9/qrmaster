@@ -73,20 +73,30 @@ chmod -R 755 /var/www/public
 # Create storage symlink
 php artisan storage:link || true
 
-# Clear stale caches before running migrations and caching
+# Clear stale config/route/view caches before running migrations
 php artisan config:clear || true
 php artisan route:clear || true
 php artisan view:clear || true
-php artisan cache:clear || true
 
 # Run database migrations and seed default administrator
-if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+# Also auto-migrate if RUN_MIGRATIONS is true OR if SQLite DB exists with missing core tables
+SHOULD_MIGRATE="${RUN_MIGRATIONS:-true}"
+if [ "${DB_CONNECTION}" = "sqlite" ] && [ "${SHOULD_MIGRATE}" != "true" ]; then
+    if ! php -r 'try { $pdo = new PDO("sqlite:" . getenv("DB_DATABASE")); exit($pdo->query("SELECT 1 FROM sessions LIMIT 1") ? 0 : 1); } catch (Throwable $e) { exit(1); }' 2>/dev/null; then
+        echo "ℹ️ [QRMASTER] Core tables missing in SQLite; forcing automatic migration..."
+        SHOULD_MIGRATE="true"
+    fi
+fi
+
+if [ "${SHOULD_MIGRATE}" = "true" ]; then
     echo "Running database migrations..."
     php artisan migrate --force || echo "Migration note: check database connection."
-    
+
     echo "Ensuring initial administrator exists..."
     php artisan db:seed --class=AdminUserSeeder --force || true
 fi
+
+php artisan cache:clear || true
 
 # Cache configuration, routes, and views in production for high performance
 if [ "${APP_ENV:-production}" = "production" ]; then
@@ -95,6 +105,10 @@ if [ "${APP_ENV:-production}" = "production" ]; then
     php artisan route:cache || true
     php artisan view:cache || true
 fi
+
+# Re-apply ownership after root-run migrations & cache generation so www-data (PHP-FPM) can always write SQLite/caches
+chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache /var/www/database || true
+chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database || true
 
 # Execute main process (starts supervisord: nginx + php-fpm)
 exec "$@"

@@ -18,6 +18,10 @@ class EnsureDatabaseMigrated
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->is('health')) {
+            return $next($request);
+        }
+
         if (! self::$verified && ! app()->runningUnitTests()) {
             try {
                 $needsSessions = config('session.driver') === 'database' && ! Schema::hasTable('sessions');

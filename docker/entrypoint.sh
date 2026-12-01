@@ -86,17 +86,7 @@ fi
 
 if [ "${SHOULD_MIGRATE}" = "true" ]; then
     echo "Running database migrations (${DB_CONNECTION})..."
-    MIGRATE_OK=0
-    for attempt in 1 2 3 4; do
-        if php artisan migrate --force; then
-            MIGRATE_OK=1
-            break
-        fi
-        echo "Migration attempt ${attempt} failed; waiting 3s for database readiness..."
-        sleep 3
-    done
-
-    if [ "${MIGRATE_OK}" = "1" ]; then
+    if php artisan migrate --force; then
         echo "Ensuring initial administrator exists..."
         php artisan db:seed --class=AdminUserSeeder --force || true
     else

@@ -75,20 +75,33 @@ chmod -R 755 /var/www/public
 # Clear any old cached config so current Render environment applies immediately
 php artisan config:clear >/dev/null 2>&1 || true
 
-# Run migrations quickly (retry once if Neon cold-start compute is waking up)
+# Run migrations regardless of RUN_MIGRATIONS if the users table is missing (supports Neon cold starts)
 SHOULD_MIGRATE="${RUN_MIGRATIONS:-true}"
-if [ "${DB_CONNECTION}" = "sqlite" ] && [ "${SHOULD_MIGRATE}" != "true" ]; then
-    if ! php -r 'try { $pdo = new PDO("sqlite:" . getenv("DB_DATABASE")); exit($pdo->query("SELECT 1 FROM sessions LIMIT 1") ? 0 : 1); } catch (Throwable $e) { exit(1); }' 2>/dev/null; then
+if [ "${SHOULD_MIGRATE}" != "true" ]; then
+    if ! php -r 'require "/var/www/vendor/autoload.php"; $app = require "/var/www/bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); exit(Illuminate\Support\Facades\Schema::hasTable("users") ? 0 : 1);' 2>/dev/null; then
+        echo "[QRMASTER] Core tables missing in ${DB_CONNECTION}; forcing initial migrations..."
         SHOULD_MIGRATE="true"
     fi
 fi
 
 if [ "${SHOULD_MIGRATE}" = "true" ]; then
-    echo "Running database migrations..."
-    php artisan migrate --force || { echo "Retrying migrations after cold-start pause..."; sleep 2; php artisan migrate --force || echo "Migration warning: check logs."; }
+    echo "Running database migrations (${DB_CONNECTION})..."
+    MIGRATE_OK=0
+    for attempt in 1 2 3 4; do
+        if php artisan migrate --force; then
+            MIGRATE_OK=1
+            break
+        fi
+        echo "Migration attempt ${attempt} failed; waiting 3s for database readiness..."
+        sleep 3
+    done
 
-    echo "Ensuring initial administrator exists..."
-    php artisan db:seed --class=AdminUserSeeder --force || true
+    if [ "${MIGRATE_OK}" = "1" ]; then
+        echo "Ensuring initial administrator exists..."
+        php artisan db:seed --class=AdminUserSeeder --force || true
+    else
+        echo "WARNING: Startup migrations did not complete cleanly; EnsureDatabaseMigrated middleware will retry on first request."
+    fi
 fi
 
 # Cache configuration & routes for fast PHP-FPM responses

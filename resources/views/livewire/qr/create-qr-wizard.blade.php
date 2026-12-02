@@ -1106,8 +1106,8 @@
                     <!-- Preview Rendering Area -->
                     <div class="card-body p-4 text-center bg-light d-flex flex-column align-items-center justify-content-center" style="min-height: 330px;">
                         <!-- Desktop Screen Mockup -->
-                        <div x-show="previewMode === 'desktop'" style="display: none;" class="w-100 d-flex justify-content-center">
-                            <div class="w-100 bg-white rounded-3 shadow-sm border overflow-hidden" style="max-width: 320px;">
+                        <div x-show="previewMode === 'desktop'" style="display: none;" class="w-100">
+                            <div class="w-100 mx-auto bg-white rounded-3 shadow-sm border overflow-hidden" style="max-width: 320px;">
                                 <div class="bg-light px-2.5 py-1.5 border-bottom d-flex align-items-center gap-1.5">
                                     <span class="rounded-circle bg-danger d-inline-block" style="width: 8px; height: 8px;"></span>
                                     <span class="rounded-circle bg-warning d-inline-block" style="width: 8px; height: 8px;"></span>
@@ -1124,8 +1124,8 @@
                         </div>
 
                         <!-- Print A4 Sheet Mockup -->
-                        <div x-show="previewMode === 'print'" style="display: none;" class="w-100 d-flex justify-content-center">
-                            <div class="bg-white p-4 shadow-sm border text-center" style="width: 260px; max-width: 100%; min-height: 320px; border: 1px dashed #cbd5e1 !important;">
+                        <div x-show="previewMode === 'print'" style="display: none;" class="w-100">
+                            <div class="bg-white mx-auto p-4 shadow-sm border text-center" style="width: 260px; max-width: 100%; min-height: 320px; border: 1px dashed #cbd5e1 !important;">
                                 <div class="text-muted fs-8 text-uppercase letter-spacing-1 mb-2">Print Preview &middot; Cut Lines</div>
                                 <div class="qrm-svg-preview p-1 border border-1 border-dashed mb-2">
                                     {!! $previewSvg !!}

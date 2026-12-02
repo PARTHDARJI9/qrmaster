@@ -72,8 +72,9 @@ chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache /var/www/da
 chmod -R 777 /var/www/storage /var/www/bootstrap/cache /var/www/database
 chmod -R 755 /var/www/public
 
-# Clear any old cached config so current Render environment applies immediately
+# Clear any old cached config and DB verification flag so current Render environment applies immediately
 php artisan config:clear >/dev/null 2>&1 || true
+rm -f /var/www/storage/framework/db_verified.flag || true
 
 # Run migrations regardless of RUN_MIGRATIONS if the users table is missing (supports Neon cold starts)
 SHOULD_MIGRATE="${RUN_MIGRATIONS:-true}"
@@ -94,11 +95,12 @@ if [ "${SHOULD_MIGRATE}" = "true" ]; then
     fi
 fi
 
-# Cache configuration & routes for fast PHP-FPM responses
+# Cache configuration, routes, and views for fast PHP-FPM responses
 if [ "${APP_ENV:-production}" = "production" ]; then
-    echo "Caching config and routes..."
+    echo "Caching config, routes, and views..."
     php artisan config:cache || true
     php artisan route:cache || true
+    php artisan view:cache || true
 fi
 
 # Re-apply ownership after root-run migrations & cache generation

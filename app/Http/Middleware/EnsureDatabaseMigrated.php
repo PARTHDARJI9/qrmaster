@@ -22,7 +22,9 @@ class EnsureDatabaseMigrated
             return $next($request);
         }
 
-        if (! self::$verified && ! app()->runningUnitTests()) {
+        $flagPath = storage_path('framework/db_verified.flag');
+
+        if (! self::$verified && ! app()->runningUnitTests() && ! is_file($flagPath)) {
             $lockPath = storage_path('framework/migrate.lock');
             $fp = @fopen($lockPath, 'c+');
             if ($fp) {
@@ -46,6 +48,7 @@ class EnsureDatabaseMigrated
                 }
 
                 self::$verified = true;
+                @file_put_contents($flagPath, date('c'));
             } catch (Throwable $e) {
                 error_log('[QRMASTER EnsureDatabaseMigrated] ' . $e->getMessage());
 

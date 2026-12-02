@@ -362,8 +362,8 @@
             }
 
             window.qrmTriggerLivePoll = pollLiveStats;
-            setTimeout(pollLiveStats, 1200);
-            setInterval(pollLiveStats, 2500);
+            setTimeout(pollLiveStats, 3000);
+            setInterval(pollLiveStats, 15000);
         });
     </script>
 </body>

@@ -93,18 +93,24 @@
 
             {{-- STEP 1: SELECT QR TYPE & MODE --}}
             @if ($step === 1)
-                <div class="card shadow-sm border bg-white mb-4">
+                <div class="card shadow-sm border bg-white mb-4" x-data="{ activeMode: @js($mode) }" x-init="$watch('$wire.mode', v => activeMode = v)">
                     <div class="card-header bg-white py-3 px-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 border-bottom">
                         <div>
                             <h5 class="fw-bold text-dark mb-0">Choose What You Want to Encode</h5>
                             <small class="text-muted">Select an appropriate payload format for your QR code</small>
                         </div>
-                        <!-- Mode Selector Pill -->
+                        <!-- Mode Selector Pill (Instant Alpine + Background Livewire Sync) -->
                         <div class="btn-group btn-group-sm bg-light p-1 rounded-pill border" role="group">
-                            <button type="button" wire:click="$set('mode', 'static')" class="btn btn-sm rounded-pill px-3 {{ $mode === 'static' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted' }}">
+                            <button type="button"
+                                @click="activeMode = 'static'; $wire.set('mode', 'static')"
+                                :class="activeMode === 'static' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted'"
+                                class="btn btn-sm rounded-pill px-3">
                                 Static QR
                             </button>
-                            <button type="button" wire:click="$set('mode', 'dynamic')" class="btn btn-sm rounded-pill px-3 {{ $mode === 'dynamic' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted' }}">
+                            <button type="button"
+                                @click="activeMode = 'dynamic'; $wire.set('mode', 'dynamic')"
+                                :class="activeMode === 'dynamic' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-muted'"
+                                class="btn btn-sm rounded-pill px-3">
                                 Dynamic QR
                             </button>
                         </div>
@@ -112,15 +118,17 @@
 
                     <div class="card-body p-4">
                         <!-- Mode Explainer Banner -->
-                        <div class="p-3 mb-4 rounded-3 border @if($mode === 'static') bg-primary-subtle border-primary-subtle text-primary-emphasis @else bg-info-subtle border-info-subtle text-info-emphasis @endif">
+                        <div class="p-3 mb-4 rounded-3 border"
+                             :class="activeMode === 'static' ? 'bg-primary-subtle border-primary-subtle text-primary-emphasis' : 'bg-info-subtle border-info-subtle text-info-emphasis'">
                             <div class="d-flex align-items-center gap-2">
-                                <i class="bi @if($mode === 'static') bi-info-circle-fill @else bi-lightning-charge-fill @endif fs-5 flex-shrink-0"></i>
+                                <i class="bi fs-5 flex-shrink-0" :class="activeMode === 'static' ? 'bi-info-circle-fill' : 'bi-lightning-charge-fill'"></i>
                                 <div class="small">
-                                    @if ($mode === 'static')
+                                    <span x-show="activeMode === 'static'" @if($mode !== 'static') style="display: none;" @endif>
                                         <strong>Static QR Code:</strong> Content is baked directly into the QR code matrix. Works forever without server dependencies. Cannot be updated once printed.
-                                    @else
+                                    </span>
+                                    <span x-show="activeMode === 'dynamic'" @if($mode !== 'dynamic') style="display: none;" @endif>
                                         <strong>Dynamic QR Code:</strong> Routed through a short redirect link (<code>{{ url('/r/...') }}</code>). Destination can be updated anytime without reprinting.
-                                    @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -226,12 +234,18 @@
                             <h5 class="fw-bold text-dark mb-0">Configure Content: {{ strtoupper($type) }}</h5>
                             <small class="text-muted">Fill in the required information for your {{ $type }} payload</small>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2" x-data="{ activeMode: @js($mode) }" x-init="$watch('$wire.mode', v => activeMode = v)">
                             <div class="btn-group btn-group-sm bg-light p-1 rounded-pill border" role="group">
-                                <button type="button" wire:click="$set('mode', 'dynamic')" class="btn btn-xs px-2.5 {{ $mode === 'dynamic' ? 'btn-primary' : 'btn-light border-0 text-muted' }}">
+                                <button type="button"
+                                    @click="activeMode = 'dynamic'; $wire.set('mode', 'dynamic')"
+                                    :class="activeMode === 'dynamic' ? 'btn-primary' : 'btn-light border-0 text-muted'"
+                                    class="btn btn-xs px-2.5">
                                     Dynamic
                                 </button>
-                                <button type="button" wire:click="$set('mode', 'static')" class="btn btn-xs px-2.5 {{ $mode === 'static' ? 'btn-primary' : 'btn-light border-0 text-muted' }}">
+                                <button type="button"
+                                    @click="activeMode = 'static'; $wire.set('mode', 'static')"
+                                    :class="activeMode === 'static' ? 'btn-primary' : 'btn-light border-0 text-muted'"
+                                    class="btn btn-xs px-2.5">
                                     Static
                                 </button>
                             </div>
@@ -1038,7 +1052,7 @@
 
         <!-- Right Column: Sticky Live QR Preview Card -->
         <div class="col-lg-5 col-xl-4">
-            <div class="sticky-top" style="top: 1.25rem; z-index: 10;">
+            <div class="sticky-top" style="top: 1.25rem; z-index: 10;" x-data="{ previewMode: 'canvas' }">
                 <div class="card shadow-sm border bg-white overflow-hidden">
                     <div class="card-header bg-white p-3 border-bottom">
                         <!-- Row 1: Title Badge + Scannability Status -->
@@ -1067,15 +1081,15 @@
                             @endif
                         </div>
 
-                        <!-- Row 2: Full-width Clean Mode Tabs -->
+                        <!-- Row 2: Full-width Clean Mode Tabs (Instant Client-Side Switching) -->
                         <div class="btn-group btn-group-sm w-100 bg-light p-1 rounded-pill border" role="group">
-                            <button type="button" wire:click="$set('previewMode', 'canvas')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'canvas' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                            <button type="button" @click="previewMode = 'canvas'" :class="previewMode === 'canvas' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary'" class="btn btn-xs flex-fill text-nowrap py-1.5">
                                 <i class="bi bi-qr-code me-1"></i>Canvas
                             </button>
-                            <button type="button" wire:click="$set('previewMode', 'desktop')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'desktop' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                            <button type="button" @click="previewMode = 'desktop'" :class="previewMode === 'desktop' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary'" class="btn btn-xs flex-fill text-nowrap py-1.5">
                                 <i class="bi bi-display me-1"></i>Screen
                             </button>
-                            <button type="button" wire:click="$set('previewMode', 'print')" class="btn btn-xs flex-fill text-nowrap py-1.5 {{ $previewMode === 'print' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary' }}">
+                            <button type="button" @click="previewMode = 'print'" :class="previewMode === 'print' ? 'btn-primary shadow-xs' : 'btn-light border-0 text-secondary'" class="btn btn-xs flex-fill text-nowrap py-1.5">
                                 <i class="bi bi-printer me-1"></i>Print
                             </button>
                         </div>
@@ -1091,8 +1105,8 @@
 
                     <!-- Preview Rendering Area -->
                     <div class="card-body p-4 text-center bg-light d-flex flex-column align-items-center justify-content-center" style="min-height: 330px;">
-                        @if ($previewMode === 'desktop')
-                            <!-- Desktop Screen Mockup -->
+                        <!-- Desktop Screen Mockup -->
+                        <div x-show="previewMode === 'desktop'" style="display: none;" class="w-100 d-flex justify-content-center">
                             <div class="w-100 bg-white rounded-3 shadow-sm border overflow-hidden" style="max-width: 320px;">
                                 <div class="bg-light px-2.5 py-1.5 border-bottom d-flex align-items-center gap-1.5">
                                     <span class="rounded-circle bg-danger d-inline-block" style="width: 8px; height: 8px;"></span>
@@ -1107,8 +1121,10 @@
                                     <div class="small fw-bold text-dark mt-2">{{ $name }}</div>
                                 </div>
                             </div>
-                        @elseif ($previewMode === 'print')
-                            <!-- Print A4 Sheet Mockup -->
+                        </div>
+
+                        <!-- Print A4 Sheet Mockup -->
+                        <div x-show="previewMode === 'print'" style="display: none;" class="w-100 d-flex justify-content-center">
                             <div class="bg-white p-4 shadow-sm border text-center" style="width: 260px; max-width: 100%; min-height: 320px; border: 1px dashed #cbd5e1 !important;">
                                 <div class="text-muted fs-8 text-uppercase letter-spacing-1 mb-2">Print Preview &middot; Cut Lines</div>
                                 <div class="qrm-svg-preview p-1 border border-1 border-dashed mb-2">
@@ -1117,12 +1133,12 @@
                                 <div class="fs-8 fw-bold text-dark">{{ $name }}</div>
                                 <div class="fs-8 text-muted font-monospace mt-1">Standard A4 Sheet Layout</div>
                             </div>
-                        @else
-                            <!-- Canvas Mode -->
-                            <div class="bg-white p-3 rounded-3 shadow-xs border qrm-svg-preview">
-                                {!! $previewSvg !!}
-                            </div>
-                        @endif
+                        </div>
+
+                        <!-- Canvas Mode -->
+                        <div x-show="previewMode === 'canvas'" class="bg-white p-3 rounded-3 shadow-xs border qrm-svg-preview">
+                            {!! $previewSvg !!}
+                        </div>
                     </div>
 
                     <div class="card-footer bg-white border-top p-3">
